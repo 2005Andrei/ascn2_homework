@@ -69,7 +69,7 @@
 #v(1fr)
 
 #align(center)[
-    #text(size: 13pt, tracking: 2pt, fill: rgb("#555555"))[Analiza și Sinteza Circuitelor Numerice]
+    #text(size: 13pt, tracking: 2pt, fill: rgb("#555555"))[Analiza și Sinteza Circuitelor Numerice 2]
     #v(10pt)
     #text(size: 26pt, weight: "bold")[PROIECT DE DISCIPLINĂ]
     #v(10pt)
@@ -93,7 +93,7 @@
                 #text(size: 9.5pt, fill: rgb("#555555"), tracking: 0.5pt)[STUDENT:] \
                 #v(4pt)
                 #text(size: 11.5pt, weight: "semibold")[Scurtu Andrei] \
-                #text(size: 10pt, style: "italic", fill: rgb("#444444"))[Gr. 4LF444, AIA-II]
+                #text(size: 10pt, style: "italic", fill: rgb("#444444"))[Gr. 4LF443, AIA-III]
             ],
         )
     ]
@@ -114,4 +114,18 @@
 #outline(title: "Cuprins");
 
 #pagebreak()
+
+#set heading(numbering: "1.1.")
+
+#v(2em)
+
+#align(center)[
+    = Descrierea Proiectului
+]
+
+
+Un automat secvential ascinron este ...
+
+Metoda organigramei presupune ...
+
 
