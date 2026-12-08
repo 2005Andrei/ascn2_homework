@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="45 18 600 330" width="600" height="330"
+     font-family="UT Sans, Libertinus Sans, DejaVu Sans, sans-serif" fill="none" stroke="#000" stroke-width="1.6">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#000" stroke="none"/>
+    </marker>
+  </defs>
+
+  <!-- Main combinational block -->
+  <rect x="220" y="30" width="240" height="200" stroke-width="2"/>
+  <g fill="#000" stroke="none" font-size="20" font-weight="bold" text-anchor="middle">
+    <text x="340" y="105" font-weight="bold">CIRCUIT</text>
+    <text x="340" y="135" font-weight="bold">LOGIC</text>
+    <text x="340" y="165" font-weight="bold">COMBINAȚIONAL</text>
+  </g>
+
+  <!-- Memory block -->
+  <rect x="280" y="285" width="120" height="50" stroke-width="2"/>
+  <text x="340" y="317" fill="#000" stroke="none" font-size="17" font-weight="bold" text-anchor="middle">MEMORIE</text>
+
+  <!-- Primary inputs x1..xn -->
+  <line x1="160" y1="50" x2="220" y2="50" marker-end="url(#arr)"/>
+  <line x1="160" y1="110" x2="220" y2="110" marker-end="url(#arr)"/>
+  <line x1="190" y1="58" x2="190" y2="86" stroke-dasharray="2 5" stroke-linecap="round" stroke-width="2"/>
+
+  <!-- Present state inputs y1..yk (from memory) -->
+  <polyline points="280,325 160,325 160,150 220,150" marker-end="url(#arr)"/>
+  <polyline points="280,300 175,300 175,210 220,210" marker-end="url(#arr)"/>
+  <line x1="200" y1="158" x2="200" y2="186" stroke-dasharray="2 5" stroke-linecap="round" stroke-width="2"/>
+
+  <!-- Primary outputs Z1..Zm -->
+  <line x1="460" y1="50" x2="520" y2="50" marker-end="url(#arr)"/>
+  <line x1="460" y1="110" x2="520" y2="110" marker-end="url(#arr)"/>
+  <line x1="490" y1="58" x2="490" y2="86" stroke-dasharray="2 5" stroke-linecap="round" stroke-width="2"/>
+
+  <!-- Next state outputs Y1..Yk (to memory) -->
+  <polyline points="460,150 520,150 520,325 400,325" marker-end="url(#arr)"/>
+  <polyline points="460,210 505,210 505,300 400,300" marker-end="url(#arr)"/>
+  <line x1="480" y1="158" x2="480" y2="186" stroke-dasharray="2 5" stroke-linecap="round" stroke-width="2"/>
+
+  <!-- Signal labels -->
+  <g fill="#000" stroke="none" font-family="Libertinus Serif, DejaVu Serif, serif" font-style="italic" font-size="18">
+    <text x="178" y="39">x</text><text x="187" y="43" font-size="12" font-style="normal">1</text>
+    <text x="178" y="99">x</text><text x="187" y="103" font-size="12" font-style="italic">n</text>
+    <text x="185" y="139">y</text><text x="194" y="143" font-size="12" font-style="normal">1</text>
+    <text x="185" y="199">y</text><text x="194" y="203" font-size="12" font-style="italic">k</text>
+
+    <text x="477" y="39">Z</text><text x="489" y="43" font-size="12" font-style="normal">1</text>
+    <text x="477" y="99">Z</text><text x="489" y="103" font-size="12" font-style="italic">m</text>
+    <text x="474" y="139">Y</text><text x="486" y="143" font-size="12" font-style="normal">1</text>
+    <text x="474" y="199">Y</text><text x="486" y="203" font-size="12" font-style="italic">k</text>
+  </g>
+
+  <!-- Braces -->
+  <g stroke-width="1.4">
+    <!-- left: Intrări (y 40..120) -->
+    <path d="M150,40 Q142,40 142,48 L142,72 Q142,80 134,80 Q142,80 142,88 L142,112 Q142,120 150,120"/>
+    <!-- left: Starea prezentă (y 140..220) -->
+    <path d="M150,140 Q142,140 142,148 L142,172 Q142,180 134,180 Q142,180 142,188 L142,212 Q142,220 150,220"/>
+    <!-- right: Ieșiri (y 40..120) -->
+    <path d="M530,40 Q538,40 538,48 L538,72 Q538,80 546,80 Q538,80 538,88 L538,112 Q538,120 530,120"/>
+    <!-- right: Starea următoare (y 140..220) -->
+    <path d="M530,140 Q538,140 538,148 L538,172 Q538,180 546,180 Q538,180 538,188 L538,212 Q538,220 530,220"/>
+  </g>
+
+  <!-- Group labels -->
+  <g fill="#000" stroke="none" font-size="17">
+    <text x="126" y="86" text-anchor="end">Intrări</text>
+    <text x="126" y="176" text-anchor="end">Starea</text>
+    <text x="126" y="196" text-anchor="end">prezentă</text>
+    <text x="554" y="86">Ieșiri</text>
+    <text x="554" y="176">Starea</text>
+    <text x="554" y="196">următoare</text>
+  </g>
+</svg>

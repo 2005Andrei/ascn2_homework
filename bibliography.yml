@@ -1,0 +1,47 @@
+stefan2000:
+  type: book
+  title: "Circuite și sisteme digitale"
+  author: ["Ștefan, Gh."]
+  publisher: "Editura Tehnică"
+  location: "București"
+  date: 2000
+
+wakerly2002:
+  type: book
+  title: "Circuite digitale"
+  author: ["Wakerly, J. F."]
+  publisher: "Editura Teora"
+  location: "București"
+  date: 2002
+
+wilkinson2002:
+  type: book
+  title: "Electronică digitală. Bazele proiectării"
+  author: ["Wilkinson, B."]
+  publisher: "Editura Teora"
+  location: "București"
+  date: 2002
+
+mano2002:
+  type: book
+  title: "Digital Design"
+  author: ["Mano, M. M."]
+  publisher: "Prentice Hall International"
+  location: "London"
+  date: 2002
+
+moldo:
+  type: book
+  title: "Circuite logice și comenzi secvențiale. Circuite logice combinaționale"
+  author: ["Moldoveanu, F.", "Floroian, D."]
+  publisher: "Editura Universității Transilvania din Brașov"
+  location: "Brașov"
+  date: 2003
+
+toacse2005:
+  type: book
+  title: "Electronică digitală, vol. I"
+  author: ["Toacșe, Gh.", "Nicula, D."]
+  publisher: "Editura Tehnică"
+  location: "București"
+  date: 2005
