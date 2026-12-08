@@ -257,7 +257,36 @@ secventa de intrari de date starea urmatoare difere de starea prezenta $Y_i != y
 circuit sa se comporte determinist, trebuie ca pentru fiecare stare posibila a intrarilor sa existe cel putin o stare
 interna stabila.
 
-Orice circuit logic poate fi descris cu cvintuplul:
+Orice circuit logic poate fi descris de functiile:
+
+
+#grid(
+    columns: (1fr, 1fr),
+    gutter: 2em,
+    align: horizon,
+    [
+        $
+            z_1 = g_1(x_1, x_2, ... x_n, y_1, y_2, ... y_k) \
+            z_2 = g_2(x_1, x_2, ... x_n, y_1, y_2, ... y_k) \
+            z_3 = g_3(x_1, x_2, ... x_n, y_1, y_2, ... y_k) \
+            ... \
+            z_m = g_m (x_1, x_2, ... x_n, y_1, y_2, ... y_k) \
+        $
+    ],
+    [
+
+        $
+            Y_1 = f_1(x_1, x_2, ... x_n, y_1, y_2, ... y_k) \
+            Y_2 = f_2(x_1, x_2, ... x_n, y_1, y_2, ... y_k) \
+            Y_3 = f_3(x_1, x_2, ... x_n, y_1, y_2, ... y_k) \
+            ... \
+            Y_m = f_m (x_1, x_2, ... x_n, y_1, y_2, ... y_k) \
+        $
+    ],
+)
+
+
+Cu ajutorul acestor functii circuitul logic poate fi descris cu cvintuplul:
 
 $
     C = (X, Z, S, f, g)
@@ -297,8 +326,7 @@ circuitului.
 // aici trebuie imagine
 
 
-== Aspectul sincron/asincron
-
+// definitia unui automat - trebuie removed daca ma repet
 Un automat secvențial, fiind un circuit logic secvential, este un circuit logic a cărui stare a ieșirilor, la un moment
 dat, depinde atât de valorile curente ale variabilelor de intrare, cât și de succesiunea valorilor aplicate anterior la
 intrări. Spre deosebire de circuitele logice combinaționale, automatul secvențial are deci „memorie”: istoria evoluției
@@ -307,7 +335,7 @@ automate elementare (bistabili) @moldo @wakerly2002. Structural, automatul este 
 și o secțiune de memorie legate printr-o buclă de reacție, comportamentul său fiind descris de funcția de tranziție și
 de funcția de ieșire:
 
-// problema: profesorul nu foloste notatiile Q, ci doar
+// Q - denota starile, trebuie clarificat si mentionat
 $
     Q(t+1) = f(X(t), Q(t)),
 $
@@ -323,13 +351,9 @@ $
 unde $X$ reprezintă vectorul variabilelor de intrare, $Q$ vectorul variabilelor de stare, iar $Z$ vectorul variabilelor
 de ieșire @mano2002.
 
-// trebuie aici elaborat de asincron vs sincron, plus o schema sau un graf, graf de tranzitii, tabela de tranzitii
-
-Un automat secvențial *asincron* nu dispune de un semnal de tact global care să stabilească momentele în care se produc
-tranzițiile. Trecerea dintr-o stare în alta este declanșată direct de modificările variabilelor de intrare, iar
-automatul rămâne într-o stare _stabilă_ atât timp cât intrările nu se modifică @stefan2000. În cazul temei de față,
-evenimentele care provoacă evoluția automatului sunt fronturile pozitive ($0 arrow.t 1$) ale semnalelor de numărare #cu
-(Count Up) și #cd (Count Down), aplicate din exterior; nu există un ceas propriu al sistemului.
+Un numarator este un automat ale carui stari sunt numere, iar la fiecare tranzitie de numarare se trece la urmatorul
+numar. Observand secventa data $0, 5, 3, 11, 7, 14, 1, 9, 2, 12, 6, 13, 15, 10, 4, 8,
+0, 5, 3, …$, deducem 16 stari.
 
 // plus trebuie aici metoda organigramei explicata mai mult
 
@@ -338,21 +362,19 @@ evenimentele care provoacă evoluția automatului sunt fronturile pozitive ($0 a
 == Metoda organirgamei
 
 Metoda organirgamei este o metoda grafica ce permite transpunerea directa, rapida si intuitiva a conditiilor de operare
-pe care trebuie sa le indeplineasca
+pe care trebuie sa le indeplineasca circuitul secvvential, sub forma unui program sau scheme logice de intrari, stari si
+decizii. Elementele de baza ale organigramei de functionare a oricarui circuit secvential sunt: elementul de intrare,
+reprezentat in imagine ca (a), elementul de stare, elementul (b), elementul iesire, notat cu (c).
 
+In cercuri se noteaza starile circuitului, iar in dreptunghi se noteaza iesirea.
 
+#figure(
+    image("./simboluri-organigrama.svg"),
+    caption: "Elemente fundamentale ale organirgamei",
+)
 
-
-
-
-
-
-
-
-
-
-Metoda organigramei (diagrama ASM -- _Algorithmic State Machine_) descrie funcționarea automatului printr-o schemă
-logică asemănătoare unei scheme de program, construită din trei tipuri de blocuri @moldo @mano2002:
+Diagrama ASM (_Algorithmic State Machine_) descrie funcționarea automatului printr-o schemă logică asemănătoare unei
+scheme de program, construită din trei tipuri de blocuri @moldo @mano2002:
 
 - *blocul de stare* (dreptunghi) -- conține numele stării, codul binar alocat acesteia și ieșirile necondiționate (de
     tip Moore) active în starea respectivă;
@@ -370,8 +392,29 @@ apoi funcțiile de excitație ale bistabililor și funcțiile de ieșire.
 //
 // trebuie facut si tabela de tranzitii
 
+// ar mai fi si tabelul de unda -- nu cred ca trebuie adaugat
 
 
+// trebuie aici elaborat de asincron vs sincron, plus o schema sau un graf, graf de tranzitii, tabela de tranzitii
+
+Un automat secvențial *asincron* nu dispune de un semnal de tact global care să stabilească momentele în care se produc
+tranzițiile. Trecerea dintr-o stare în alta este declanșată direct de modificările variabilelor de intrare, iar
+automatul rămâne într-o stare _stabilă_ atât timp cât intrările nu se modifică @stefan2000. În cazul temei de față,
+evenimentele care provoacă evoluția automatului sunt fronturile pozitive ($0 arrow.t 1$) ale semnalelor de numărare #cu
+(Count Up) și #cd (Count Down), aplicate din exterior; nu există un ceas propriu al sistemului.
+
+// profesorul defineste un algoritm de analiza al circuitelor logice secventiale asincrone
+//
+// 1. cunoscand schema logica a circuuitului, se stabilesc partile combinationale si de memorie si se definesc semnalele de intrare, iesire si semnalele secundare (de excitatie a memoriei si respectiv de stare)
+// 2. Se stabilesc functiile booleene de iesire din partea combinationala, denumite functii de control. Functiile stabilite se dezvolta in forma canonica.
+// 3. Corespunzator combinatiilor valorilor variabilelor secundare de stare (variabile secundare) se realizaeaza asignarea starilor si se definesc starile circuitului
+// 4. Se construieste tabelul tranzitiilor sau graful atasat circuitului (graful tranzitiilor) sau organigrama
+// 5. Pentru evolutia semnalelor de intrare (secventa) si starea intiaila impuse, folosind graful sau tabelul tranzitiilor (sau organigrama), se stabileste evolutia semnalelor de iesire.
+
+
+// analiza circuitelor secventiale asincrone
+
+Pentru circuitele asincrone
 
 #pagebreak()
 

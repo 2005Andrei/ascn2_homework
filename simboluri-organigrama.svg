@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="25 38 820 540" width="820" height="540"
+     font-family="UT Sans, Libertinus Sans, DejaVu Sans, sans-serif" fill="none" stroke="#000" stroke-width="1.6">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#000" stroke="none"/>
+    </marker>
+    <marker id="dot" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4">
+      <circle cx="5" cy="5" r="4" fill="#000" stroke="none"/>
+    </marker>
+  </defs>
+
+  <!-- ===================== (a) Elementul de intrare (decizie) ===================== -->
+  <line x1="170" y1="60" x2="170" y2="110" marker-end="url(#arr)"/>
+  <polygon points="170,110 210,150 170,190 130,150" stroke-width="2"/>
+  <!-- ramura NU -->
+  <polyline points="130,150 60,150 60,260" marker-end="url(#arr)"/>
+  <!-- ramura DA -->
+  <line x1="170" y1="190" x2="170" y2="260" marker-end="url(#arr)"/>
+
+  <g fill="#000" stroke="none" font-family="Libertinus Serif, DejaVu Serif, serif" font-style="italic" font-size="20">
+    <text x="163" y="157">x</text>
+  </g>
+
+  <g fill="#000" stroke="none" font-size="15" text-anchor="middle">
+    <text x="60" y="282">NU</text>
+    <text x="60" y="300">(0, FALS)</text>
+    <text x="170" y="282">DA</text>
+    <text x="170" y="300">(1, ADEVĂRAT)</text>
+  </g>
+
+  <!-- adnotari (a) -->
+  <g stroke-width="0.9">
+    <line x1="190" y1="130" x2="240" y2="101" marker-start="url(#dot)"/>
+    <line x1="177" y1="151" x2="240" y2="166" marker-start="url(#dot)"/>
+  </g>
+  <g fill="#000" stroke="none" font-size="15">
+    <text x="245" y="97">simbolul elementului</text>
+    <text x="245" y="115">de intrare</text>
+    <text x="245" y="166">variabila de intrare</text>
+    <text x="245" y="184">care exercită controlul</text>
+  </g>
+
+  <!-- ===================== (b) Elementul de stare ===================== -->
+  <line x1="620" y1="50" x2="620" y2="118" marker-end="url(#arr)"/>
+  <circle cx="620" cy="150" r="32" stroke-width="2"/>
+  <line x1="620" y1="182" x2="620" y2="270" marker-end="url(#arr)"/>
+
+  <g fill="#000" stroke="none" font-family="Libertinus Serif, DejaVu Serif, serif" font-style="italic" font-size="20">
+    <text x="610" y="156">S</text><text x="620" y="161" font-size="13">i</text>
+  </g>
+
+  <!-- adnotari (b) -->
+  <g stroke-width="0.9">
+    <line x1="608" y1="150" x2="560" y2="150" marker-start="url(#dot)"/>
+    <line x1="620" y1="80" x2="675" y2="76" marker-start="url(#dot)"/>
+    <line x1="643" y1="128" x2="675" y2="140" marker-start="url(#dot)"/>
+    <line x1="620" y1="235" x2="675" y2="240" marker-start="url(#dot)"/>
+  </g>
+  <g fill="#000" stroke="none" font-size="15">
+    <text x="555" y="146" text-anchor="end">denumirea</text>
+    <text x="555" y="164" text-anchor="end">stării stabile</text>
+    <text x="680" y="72">cale de intrare</text>
+    <text x="680" y="90">în stare</text>
+    <text x="680" y="140">simbolul elementului</text>
+    <text x="680" y="158">de stare</text>
+    <text x="680" y="236">cale de ieșire</text>
+    <text x="680" y="254">din stare</text>
+  </g>
+
+  <!-- ===================== (c) Elementul de iesire ===================== -->
+  <line x1="430" y1="370" x2="430" y2="420" marker-end="url(#arr)"/>
+  <rect x="370" y="420" width="120" height="50" stroke-width="2"/>
+  <line x1="430" y1="470" x2="430" y2="530" marker-end="url(#arr)"/>
+
+  <g fill="#000" stroke="none" font-family="Libertinus Serif, DejaVu Serif, serif" font-style="italic" font-size="20">
+    <text x="420" y="451">Z</text><text x="433" y="456" font-size="13">j</text>
+  </g>
+
+  <!-- adnotari (c) -->
+  <g stroke-width="0.9">
+    <line x1="478" y1="420" x2="525" y2="402" marker-start="url(#dot)"/>
+    <line x1="442" y1="447" x2="525" y2="460" marker-start="url(#dot)"/>
+  </g>
+  <g fill="#000" stroke="none" font-size="15">
+    <text x="530" y="398">simbolul elementului</text>
+    <text x="530" y="416">de ieșire</text>
+    <text x="530" y="460">denumirea variabilei</text>
+    <text x="530" y="478">de ieșire activate</text>
+  </g>
+
+  <!-- etichete subfiguri -->
+  <g fill="#000" stroke="none" font-size="16" text-anchor="middle">
+    <text x="170" y="335">(a)</text>
+    <text x="620" y="335">(b)</text>
+    <text x="430" y="565">(c)</text>
+  </g>
+</svg>
