@@ -1,6 +1,5 @@
 #import "@preview/cetz:0.4.2"
 
-// paper variables
 #let q3 = $Q_3$
 #let q2 = $Q_2$
 #let q1 = $Q_1$
@@ -9,7 +8,6 @@
 #let cu = $"CU"$
 #let cd = $"CD"$
 
-// secventa de numarare (S_k are codul seq.at(k))
 #let seq = (0, 5, 3, 11, 7, 14, 1, 9, 2, 12, 6, 13, 15, 10, 4, 8)
 #let nxt(k) = calc.rem(k + 1, 16)
 #let prv(k) = calc.rem(k + 15, 16)
@@ -22,6 +20,9 @@
 #let after_title = 2em
 #let before_title = 2em
 #let before_rect = 1em;
+
+
+#set heading(numbering: "1.1.")
 
 #set text(
     font: "UT Sans",
@@ -124,22 +125,19 @@
 
 #pagebreak();
 
+// cerinta
+
 #image("ASCN II_Tema 23C-2026.pdf", page: 1)
 #image("./ASCN II_Tema 23C-2026.pdf", page: 2)
 
-// CURPINSUL ESTE AICI
 #outline(title: "Cuprins");
 
 #pagebreak()
 
-// CONTINUTUL DE AICI INCEPE
-
 #set heading(numbering: "1.1.")
 
-// helpers pentru tabele / diagrame (folosite in sectiunile de mai jos)
-
 #let cerinta(body) = rect(
-    fill: rgb("f0f0f0"),
+    fill: luma(220),
     inset: 12pt,
     radius: 4pt,
     width: 100%,
@@ -148,10 +146,20 @@
     #body
 ]
 
-// ordinea Gray a liniilor / coloanelor in diagramele Karnaugh
+#let cols2(body1, body2) = grid(
+    columns: (1fr, 1.3fr),
+    gutter: 2em,
+    align: horizon,
+    [
+        #body1
+    ],
+    [
+        #body2
+    ],
+)
+
 #let gray2 = (0, 1, 3, 2)
 
-// diagrama Karnaugh 4x4: coloane Q3Q2, linii Q1Q0; cell(s) intoarce continutul celulei pentru codul s
 #let kmap(cell, caption: none, w: 3.4em, h: 2.6em) = figure(
     table(
         columns: (auto, w, w, w, w),
@@ -178,7 +186,6 @@
     caption: caption,
 )
 
-// valoarea bitului b al starii urmatoare pentru starea de cod s, exprimata in functie de X
 #let next-bit(s, b) = {
     let k = pos-of(s)
     let u = bit(seq.at(nxt(k)), b)
@@ -197,22 +204,25 @@
 
 #v(after_title)
 
+
 == Circuite logice secventiale
 
 // trebuie si definitie aici
 // Un circuit logics secvential este un circuit de prelucrare a informatiei discrete, la care se pun in evidenta: \
-Circuitele logice secventiale sunt circuit de comutare la care starea externa (iesirea) depinde, la un moment $t(n)$ si
+Circuitele logice secventiale sunt circuite de comutare la care starea externa (iesirea) depinde, la un moment $t(n)$ si
 de starea intrarilor la $t(n)$, dar si la momentele anterioare $t(k), k <= n$. In acest sens, circuitele logice
 secventiale poseda memorie pentru stocarea starilor precedente, secvente ale valorilor de intrare aplicate anterior.
-Astfel se circuitul poate fi descris de:
+Astfel, circuitul poate fi descris ca automat de:
 
+// NOTA: aici iesirile sunt notate cu S, dar in cvintuplul de mai jos S noteaza starile, iar iesirile sunt Z -- de unificat
 #align(center)[
     (1) un set al variabilelor de intrare $X = {x_1, x_2, x_3 ... x_n}$ \
     (2) un set al variabilelor de iesire $S = {s_1, s_2, s_3 ... s_m}$ \
     (3) un set al variabilelor de stare $Y = {y_1, y_2, y_3 ... y_k}$ \
 ]
 
-Funcționarea unui circuit logic secvențial poate fi urmărită pe schema bloc din figura de mai jos. Secțiunea
+// schema bloc + cele doua categorii de functii
+Funcționarea unui circuit logic secvențial poate fi urmărită pe schema bloc din @fig_schema_bloc. Secțiunea
 combinațională primește la intrare atât variabilele de intrare $x_1, ..., x_n$, cât și variabilele de stare
 $y_1, ..., y_k$ furnizate de memorie, și generează două categorii de funcții logice:
 
@@ -233,32 +243,16 @@ $y_1, ..., y_k$ furnizate de memorie, și generează două categorii de funcții
         de funcții pot fi minimizate și implementate împreună, cu termeni comuni.
 
     ],
-    figure(image("circuit-secvential.svg", height: 20%), caption: "Schema Bloc unui circuit logic secvential"),
+    [
+        #figure(
+            image("circuit-secvential.svg", height: 20%),
+            caption: "Schema bloc a unui circuit logic secvential",
+        ) <fig_schema_bloc>
+    ],
 )
 
-Memoria reține exclusiv rezultatul funcțiilor de excitație, care devine starea circuitului la momentul următor. În cazul
-cel mai simplu, al elementelor de întârziere sau al bistabililor de tip D, această relație este directă:
-
-$
-    y_i (t + 1) = Y_i (t), quad i = 1, ..., k.
-$
-
-Astfel, intrările aplicate anterior influențează comportamentul circuitului numai în mod indirect: ele au contribuit la
-calculul funcțiilor de excitație, iar starea rezultată rezumă întreaga istorie relevantă a intrărilor printr-un număr
-finit de valori. Un circuit cu $k$ variabile de stare poate distinge astfel cel mult $2^k$ situații diferite, indiferent
-de lungimea secvenței de intrare aplicate.
-
-// adaugat fara verificat
-Starile circuitului la momentul $t$ in timp sunt definite prin multimea variabilelor secundare (semnale secundare de
-stare), la momentul $(t+1)$ de iesirea functiilor de excitatie a memoriilor. Exista doua tipuri de stari interne: stari
-stabile si stari instabile. O stare este stabila daca pentru o secventa de intrari date si nemodificate, starea
-urmatoare este identica cu starea prezenta, adica $Y_i = y_i (i = 1, 2 ... l)$. O stare este instabila daca pentru o
-secventa de intrari de date starea urmatoare difere de starea prezenta $Y_i != y_i (i = 1, 2 ... l)$. Pentru ca un
-circuit sa se comporte determinist, trebuie ca pentru fiecare stare posibila a intrarilor sa existe cel putin o stare
-interna stabila.
-
-Orice circuit logic poate fi descris de functiile:
-
+// forma dezvoltata a functiilor de iesire (stanga) si de excitatie (dreapta)
+Orice automat, ce urmeaza a fi implementat de un circuit logic, poate fi descris de functiile:
 
 #grid(
     columns: (1fr, 1fr),
@@ -280,7 +274,7 @@ Orice circuit logic poate fi descris de functiile:
             Y_2 = f_2(x_1, x_2, ... x_n, y_1, y_2, ... y_k) \
             Y_3 = f_3(x_1, x_2, ... x_n, y_1, y_2, ... y_k) \
             ... \
-            Y_m = f_m (x_1, x_2, ... x_n, y_1, y_2, ... y_k) \
+            Y_k = f_k (x_1, x_2, ... x_n, y_1, y_2, ... y_k) \
         $
     ],
 )
@@ -297,6 +291,41 @@ $Z = {z_1, z_2, z_3 ... z_m} - "multimea variabilelor de iesire"$ \
 $S = {s_1, s_2, s_3 ... s_k} - "multimea variabilelor de stari"$ \
 
 // mai trb adaugat
+// nu cred ca e cazul sa am memorie si starile circuitului ca si titlu
+
+// ce retine memoria
+Memoria reține exclusiv rezultatul funcțiilor de excitație, care devine starea circuitului la momentul următor. În cazul
+cel mai simplu, al elementelor de întârziere sau al bistabililor de tip D, această relație este directă:
+
+$
+    y_i (t + 1) = Y_i (t), quad i = 1, ..., k.
+$
+
+Astfel, intrările aplicate anterior influențează comportamentul circuitului numai în mod indirect: ele au contribuit la
+calculul funcțiilor de excitație, iar starea rezultată rezumă întreaga istorie relevantă a intrărilor printr-un număr
+finit de valori. Un circuit cu $k$ variabile de stare poate distinge astfel cel mult $2^k$ situații diferite, indiferent
+de lungimea secvenței de intrare aplicate.
+
+// am considerat sa le sterg pentru ca este prea detaliat si nu isi au locul aici aceste paragrafe as zice eu
+// cand se actualizeaza memoria (sincron / asincron)
+// Ieșirile memoriei, $y_1, ..., y_k$, sunt permanent disponibile la intrările blocului combinațional, iar actualizarea
+// conținutului său are loc la momente bine determinate: la frontul activ al semnalului de tact, în cazul circuitelor
+// sincrone, sau după timpul de propagare prin bucla de reacție, în cazul circuitelor asincrone.
+
+// functii de excitatie in functie de tipul bistabilului (D vs JK, T, RS)
+// Legătura dintre funcțiile de excitație și starea următoare depinde de tipul elementului de memorie. Atunci când memoria
+// este realizată cu elemente de întârziere sau cu bistabili de tip D, funcțiile de excitație coincid cu variabilele de
+// stare ale momentului următor, motiv pentru care $Y_i$ sunt numite frecvent și variabile de stare. Atunci când se
+// folosesc bistabili de tip JK, T sau RS, funcțiile de excitație sunt semnalele aplicate pe intrările acestora (de exemplu
+// $J_i$ și $K_i$), iar starea următoare rezultă din ecuația caracteristică a bistabilului, care combină excitația cu
+// starea curentă. Pentru bistabilul JK, de exemplu:
+//
+// $
+//     Q_i (t + 1) = J_i overline(Q_i (t)) + overline(K_i) Q_i (t).
+// $
+//
+// Și în acest caz bistabilul prelucrează numai propria stare și semnalele de excitație, nu variabilele de intrare ale
+// circuitului.
 
 
 // adaugat fara verificare
@@ -304,36 +333,16 @@ Timpul nu mai conteaza atat de mult ce defineste evolutia circuitului sunt intre
 la alta, ce poate corespunde unui moment in timp, insa acest lucru este secundar.
 
 
-Ieșirile ei, $y_1, ..., y_k$, sunt permanent disponibile la intrările blocului combinațional, iar actualizarea
-conținutului său are loc la momente bine determinate: la frontul activ al semnalului de tact, în cazul circuitelor
-sincrone, sau după timpul de propagare prin bucla de reacție, în cazul circuitelor asincrone.
-
-Legătura dintre funcțiile de excitație și starea următoare depinde de tipul elementului de memorie. Atunci când memoria
-este realizată cu elemente de întârziere sau cu bistabili de tip D, funcțiile de excitație coincid cu variabilele de
-stare ale momentului următor, motiv pentru care $Y_i$ sunt numite frecvent și variabile de stare. Atunci când se
-folosesc bistabili de tip JK, T sau RS, funcțiile de excitație sunt semnalele aplicate pe intrările acestora (de exemplu
-$J_i$ și $K_i$), iar starea următoare rezultă din ecuația caracteristică a bistabilului, care combină excitația cu
-starea curentă. Pentru bistabilul JK, de exemplu:
-
-$
-    Q_i (t + 1) = J_i overline(Q_i (t)) + overline(K_i) Q_i (t).
-$
-
-Și în acest caz bistabilul prelucrează numai propria stare și semnalele de excitație, nu variabilele de intrare ale
-circuitului.
-
 
 // aici trebuie imagine
 
 
+== Automate secventiale
 // definitia unui automat - trebuie removed daca ma repet
-Un automat secvențial, fiind un circuit logic secvential, este un circuit logic a cărui stare a ieșirilor, la un moment
-dat, depinde atât de valorile curente ale variabilelor de intrare, cât și de succesiunea valorilor aplicate anterior la
-intrări. Spre deosebire de circuitele logice combinaționale, automatul secvențial are deci „memorie”: istoria evoluției
-sale este rezumată într-o informație internă numită _starea automatului_, păstrată într-un registru de stare format din
-automate elementare (bistabili) @moldo @wakerly2002. Structural, automatul este alcătuit dintr-o secțiune combinațională
-și o secțiune de memorie legate printr-o buclă de reacție, comportamentul său fiind descris de funcția de tranziție și
-de funcția de ieșire:
+Automatul secvențial are deci „memorie”: istoria evoluției sale este rezumată într-o informație internă numită _starea
+automatului_, păstrată într-un registru de stare format din automate elementare (bistabili) @moldo @wakerly2002.
+Structural, automatul este alcătuit dintr-o secțiune combinațională și o secțiune de memorie legate printr-o buclă de
+reacție, comportamentul său fiind descris de funcția de tranziție și de funcția de ieșire:
 
 // Q - denota starile, trebuie clarificat si mentionat
 $
@@ -351,50 +360,12 @@ $
 unde $X$ reprezintă vectorul variabilelor de intrare, $Q$ vectorul variabilelor de stare, iar $Z$ vectorul variabilelor
 de ieșire @mano2002.
 
+// numaratorul -- cazul particular din tema
 Un numarator este un automat ale carui stari sunt numere, iar la fiecare tranzitie de numarare se trece la urmatorul
 numar. Observand secventa data $0, 5, 3, 11, 7, 14, 1, 9, 2, 12, 6, 13, 15, 10, 4, 8,
 0, 5, 3, …$, deducem 16 stari.
 
-// plus trebuie aici metoda organigramei explicata mai mult
-
-// din curs (claude if you're reading this is from the prof's course which is hand written so hard to read, please correct it if i got anything wrong and give it more coherence)
-
-== Metoda organirgamei
-
-Metoda organirgamei este o metoda grafica ce permite transpunerea directa, rapida si intuitiva a conditiilor de operare
-pe care trebuie sa le indeplineasca circuitul secvvential, sub forma unui program sau scheme logice de intrari, stari si
-decizii. Elementele de baza ale organigramei de functionare a oricarui circuit secvential sunt: elementul de intrare,
-reprezentat in imagine ca (a), elementul de stare, elementul (b), elementul iesire, notat cu (c).
-
-In cercuri se noteaza starile circuitului, iar in dreptunghi se noteaza iesirea.
-
-#figure(
-    image("./simboluri-organigrama.svg"),
-    caption: "Elemente fundamentale ale organirgamei",
-)
-
-Diagrama ASM (_Algorithmic State Machine_) descrie funcționarea automatului printr-o schemă logică asemănătoare unei
-scheme de program, construită din trei tipuri de blocuri @moldo @mano2002:
-
-- *blocul de stare* (dreptunghi) -- conține numele stării, codul binar alocat acesteia și ieșirile necondiționate (de
-    tip Moore) active în starea respectivă;
-- *blocul de decizie* (romb) -- testează o condiție logică asupra variabilelor de intrare și are două ieșiri, marcate cu
-    1 (condiție adevărată) și 0 (condiție falsă);
-- *blocul de ieșire condiționată* (dreptunghi cu colțuri rotunjite) -- conține ieșirile de tip Mealy, activate numai pe
-    o anumită cale de decizie.
-
-Un bloc de stare împreună cu blocurile de decizie care îi urmează formează un _bloc ASM_ și descrie complet toate
-tranzițiile posibile care pleacă din starea respectivă. Pornind de la organigramă se construiesc diagrama stărilor la
-momentul $t$ (harta de alocare a codurilor) și diagramele stărilor următoare, de la momentul $t+1$, din care se obțin
-apoi funcțiile de excitație ale bistabililor și funcțiile de ieșire.
-
-// trebuie parcurs tabelul de tranzitii, care e diferenta intre tabela de tranzitii si caietul de sarcini
-//
-// trebuie facut si tabela de tranzitii
-
-// ar mai fi si tabelul de unda -- nu cred ca trebuie adaugat
-
-
+// automat asincron
 // trebuie aici elaborat de asincron vs sincron, plus o schema sau un graf, graf de tranzitii, tabela de tranzitii
 
 Un automat secvențial *asincron* nu dispune de un semnal de tact global care să stabilească momentele în care se produc
@@ -413,10 +384,59 @@ evenimentele care provoacă evoluția automatului sunt fronturile pozitive ($0 a
 
 
 // analiza circuitelor secventiale asincrone
+// TODO: paragraf neterminat -- de completat cu algoritmul de mai sus sau de sters
 
-Pentru circuitele asincrone
+// Pentru circuitele asincrone
+
+// dezavantajul in circuitele asincrone este ca pot aparea decalaje in timp intre semnalele secundare care trebuie sa se
+// apeleze => fenomenul de concurs
+
+
+#cols2(
+    [
+
+        La circuitele secvențiale sincrone, starea se schimbă numai la fronturile active ale semnalului de tact (CLK).
+        Semnalul este generat de un oscilator și aplicat simultan tuturor bistabililor din registrul de stare.
+        Funcționarea se descrie astfel în timp discret: momentele $t$ și $t+1$ corespund la două fronturi active
+        consecutive, separate de perioada $T$ a tactului.
+    ],
+    [
+        #figure(
+            image("./generator-tact.svg"),
+            caption: "Generator tact",
+        )
+
+    ],
+)
+
+La circuitele secvențiale asincrone nu există semnal de tact. Tranzițiile sunt declanșate direct de modificările
+intrărilor, iar noua stare se stabilește după timpul de propagare prin bucla de reacție. Aceste circuite răspund mai
+repede, dar proiectarea lor trebuie să evite cursele critice, care apar când mai multe variabile de stare se modifică
+simultan. Automatul proiectat în această lucrare este asincron: rolul fronturilor de tact îl preiau fronturile pozitive
+ale semnalelor externe #cu și #cd.
+
+// trebuie parcurs tabelul de tranzitii, care e diferenta intre tabela de tranzitii si caietul de sarcini
+//
+// trebuie facut si tabela de tranzitii
+
+// ar mai fi si tabelul de unda -- nu cred ca trebuie adaugat
+
+
 
 #pagebreak()
+
+#v(before_title)
+
+#align(center)[
+    = Proiect de disciplina
+]
+
+#v(after_title - 10pt)
+
+Prima etapă a proiectului are ca obiectiv determinarea expresiilor funcțiilor de ieșire ale automatului pentru
+implementarea circuitului. Pornind de la diagrama stărilor, se realizează organigrama funcțională, se analizează
+tranzițiile dintre stările de la momentul t și cele de la momentul t+1, si se obtin expresiile funcțiilor de excitație
+necesare implementării circuitului.
 
 == Caietul de sarcini
 
@@ -500,32 +520,37 @@ numărare _binară_, pentru fiecare stare s-a ales drept cod chiar reprezentarea
         unde $E_D$ este evenimentul de numărare directă, iar $E_I$ evenimentul de numărare inversă.
     ],
 )
+== Diagrama starilor.
 
-#pagebreak()
-
-#v(before_title)
-
-#align(center)[
-    = Proiectarea Automatului Secvențial Asincron
+#rect(
+    fill: luma(220),
+    inset: 12pt,
+    radius: 4pt,
+    width: 100%,
+)[
+    #text(weight: "bold")[`Cerinta Rezolvata in aceasta Sectiune:`]
+    Transpunerea caietului de sarcini al automatului într-o diagramă a stărilor.
 ]
 
+// circuite secventiale asincrone si sincrone
+// circuitele asincrone = comutarile de la stare la stare au loc la momente arbitrare de timp
+// circuitele sincrone = comutarile de la stare la stare au loc la momente bine determinate de un semnal de tact
+
 #v(after_title - 20pt)
+
+
+// stari stabile / instabile -> trebuie mutat la organigrama/graf de tranzitie etc
+// Starile circuitului la momentul $t$ in timp sunt definite prin multimea variabilelor secundare (semnale secundare de
+// stare), la momentul $(t+1)$ de iesirea functiilor de excitatie a memoriilor. Exista doua tipuri de stari interne: stari
+// stabile si stari instabile. O stare este stabila daca pentru o secventa de intrari date si nemodificate, starea
+// urmatoare este identica cu starea prezenta, adica $Y_i = y_i (i = 1, 2 ... k)$. O stare este instabila daca pentru o
+// secventa de intrari de date starea urmatoare difere de starea prezenta $Y_i != y_i (i = 1, 2 ... k)$. Pentru ca un
+// circuit sa se comporte determinist, trebuie ca pentru fiecare stare posibila a intrarilor sa existe cel putin o stare
+// interna stabila.
 
 Proiectarea urmărește etapele metodei organigramei: transpunerea caietului de sarcini într-o diagramă a stărilor,
 construirea organigramei funcționale, alocarea codurilor (diagrama stărilor la momentul $t$) și obținerea diagramelor
 stărilor următoare (momentul $t+1$), pe baza cărora se vor determina ulterior funcțiile de excitație ale bistabililor.
-
-#align(left)[
-    == Diagrama Stărilor
-]
-
-#v(before_rect)
-
-#cerinta[
-    Transpunerea caietului de sarcini al automatului într-o diagramă a stărilor.
-]
-
-#v(1em)
 
 Diagrama stărilor (graful de tranziție) reprezintă fiecare stare printr-un nod, iar fiecare tranziție printr-un arc
 orientat, etichetat cu condiția care o provoacă @moldo. Pentru automatul proiectat, din fiecare stare $S_k$ pleacă trei
@@ -537,6 +562,7 @@ arce:
 
 Indicii se consideră modulo 16, astfel încât succesorul stării $S_15$ (codul `1000`) este $S_0$ (codul `0000`), iar
 predecesorul stării $S_0$ este $S_15$, secvența fiind circulară în ambele sensuri.
+
 
 #figure(
     cetz.canvas(length: 0.62cm, {
@@ -606,9 +632,22 @@ predecesorul stării $S_0$ este $S_15$, secvența fiind circulară în ambele se
 
 #pagebreak()
 
-#align(left)[
-    == Organigrama Funcțională
-]
+== Metoda organigramei
+
+Metoda organigramei este o metodă grafică ce permite transpunerea directă, rapidă și intuitivă a condițiilor de
+funcționare pe care trebuie să le îndeplinească circuitul secvențial, sub forma unei scheme logice asemănătoare unui
+program, alcătuită din intrări, stări și decizii. Elementele de bază ale organigramei de funcționare a oricărui circuit
+secvențial, reprezentate în @fig_simboluri, sunt:
+
+- *elementul de intrare* (a) -- un romb în care se înscrie variabila de intrare care exercită controlul; are o cale de
+    intrare și două căi de ieșire, marcate cu 0 (NU, fals) și 1 (DA, adevărat), după valoarea variabilei testate;
+- *elementul de stare* (b) -- un cerc în care se înscrie denumirea stării stabile; are o cale de intrare în stare și o
+    cale de ieșire din stare;
+- *elementul de ieșire* (c) -- un dreptunghi în care se înscrie denumirea variabilei de ieșire activate.
+
+Așadar, în cercuri se notează stările circuitului, în dreptunghiuri ieșirile, iar intrările, testate în vederea
+stabilirii evoluției circuitului, sunt plasate în romburi. Un drum care pleacă dintr-un element de stare, trece prin
+elementele de intrare și ajunge la un alt element de stare descrie o tranziție a circuitului.
 
 #v(before_rect)
 
@@ -697,6 +736,32 @@ săgețile marcate cu acel nume. Ordinea de testare a celor două evenimente nu 
     organigrama,
     caption: [Organigrama funcțională a automatului secvențial asincron.],
 ) <fig_organigrama>
+
+
+
+
+
+#figure(
+    image("./simboluri-organigrama.svg"),
+    caption: "Elementele fundamentale ale organigramei",
+) <fig_simboluri>
+
+// diagrama ASM -- notatia folosita mai departe, in capitolul de proiectare
+În literatură se folosește frecvent și o notație echivalentă, utilizată în continuare la întocmirea organigramei
+funcționale a automatului. Diagrama ASM (_Algorithmic State Machine_) descrie funcționarea automatului printr-o schemă
+logică asemănătoare unei scheme de program, construită din trei tipuri de blocuri @moldo @mano2002:
+
+- *blocul de stare* (dreptunghi) -- conține numele stării, codul binar alocat acesteia și ieșirile necondiționate (de
+    tip Moore) active în starea respectivă;
+- *blocul de decizie* (romb) -- testează o condiție logică asupra variabilelor de intrare și are două ieșiri, marcate cu
+    1 (condiție adevărată) și 0 (condiție falsă);
+- *blocul de ieșire condiționată* (dreptunghi cu colțuri rotunjite) -- conține ieșirile de tip Mealy, activate numai pe
+    o anumită cale de decizie.
+
+Un bloc de stare împreună cu blocurile de decizie care îi urmează formează un _bloc ASM_ și descrie complet toate
+tranzițiile posibile care pleacă din starea respectivă. Pornind de la organigramă se construiesc diagrama stărilor la
+momentul $t$ (harta de alocare a codurilor) și diagramele stărilor următoare, de la momentul $t+1$, din care se obțin
+apoi funcțiile de excitație ale bistabililor și funcțiile de ieșire.
 
 #pagebreak()
 
