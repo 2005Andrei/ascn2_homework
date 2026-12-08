@@ -1,9 +1,9 @@
 #import "@preview/cetz:0.4.2"
 
-#let q3 = $Q_3$
-#let q2 = $Q_2$
-#let q1 = $Q_1$
-#let q0 = $Q_0$
+#let q3 = $y_3$
+#let q2 = $y_2$
+#let q1 = $y_1$
+#let q0 = $y_0$
 #let xn = $overline(X)$
 #let cu = $"CU"$
 #let cd = $"CD"$
@@ -345,19 +345,20 @@ Structural, automatul este alcătuit dintr-o secțiune combinațională și o se
 reacție, comportamentul său fiind descris de funcția de tranziție și de funcția de ieșire:
 
 // Q - denota starile, trebuie clarificat si mentionat
+// (rezolvat: variabilele de stare sunt notate cu y, ca in introducere; Q ramane doar numele iesirii bistabilului)
 $
-    Q(t+1) = f(X(t), Q(t)),
-$
-
-$
-    Z(t) = g(Q(t)) " (automat Moore)"
+    y(t+1) = f(X(t), y(t)),
 $
 
 $
-    Z(t) = g(X(t), Q(t)) " (automat Mealy)"
+    Z(t) = g(y(t)) " (automat Moore)"
 $
 
-unde $X$ reprezintă vectorul variabilelor de intrare, $Q$ vectorul variabilelor de stare, iar $Z$ vectorul variabilelor
+$
+    Z(t) = g(X(t), y(t)) " (automat Mealy)"
+$
+
+unde $X$ reprezintă vectorul variabilelor de intrare, $y$ vectorul variabilelor de stare, iar $Z$ vectorul variabilelor
 de ieșire @mano2002.
 
 // numaratorul -- cazul particular din tema
@@ -471,11 +472,13 @@ $
     n = ceil(log_2 N) = ceil(log_2 16) = 4,
 $
 
-astfel încât registrul de stare va conține patru automate elementare, cu ieșirile #q3#q2#q1#q0. Deoarece se cere o
-numărare _binară_, pentru fiecare stare s-a ales drept cod chiar reprezentarea binară naturală a numărului afișat (#q3
--- bitul cel mai semnificativ). Această alocare are două consecințe importante:
+astfel încât registrul de stare va conține patru automate elementare (bistabili), notate cu indicii $i = 0, ..., 3$.
+Ieșirea $Q_i$ a bistabilului $i$ reprezintă variabila de stare $y_i$, iar starea automatului este dată de combinația
+#q3#q2#q1#q0; indicele fiecărei variabile corespunde ponderii bitului ($2^i$). Deoarece se cere o numărare _binară_,
+pentru fiecare stare s-a ales drept cod chiar reprezentarea binară naturală a numărului afișat (#q3 -- bitul cel mai
+semnificativ). Această alocare are două consecințe importante:
 
-- ieșirile automatului coincid cu variabilele de stare, $Z_i = Q_i$, deci automatul este de tip *Moore*, iar funcțiile
+- ieșirile automatului coincid cu variabilele de stare, $Z_i = y_i$, deci automatul este de tip *Moore*, iar funcțiile
     de ieșire nu mai necesită o logică de decodificare;
 - toate cele $2^4 = 16$ combinații ale variabilelor de stare sunt utilizate, prin urmare nu există combinații
     indiferente, iar funcțiile stărilor următoare sunt complet specificate.
@@ -780,7 +783,7 @@ apoi funcțiile de excitație ale bistabililor și funcțiile de ieșire.
 Diagrama stărilor la momentul $t$ este o diagramă de tip Veitch-Karnaugh construită pe variabilele de stare
 #q3#q2#q1#q0, în care fiecărei celule (combinație a variabilelor de stare) i se atribuie starea automatului care are
 codul respectiv @moldo. Ea materializează alocarea codurilor din @tab_cod și reprezintă starea prezentă a automatului,
-$Q(t)$, adică argumentul funcțiilor stărilor următoare.
+$y(t)$, adică argumentul funcțiilor stărilor următoare.
 
 S-a ales ca variabilele #q3#q2 să indexeze coloanele, iar variabilele #q1#q0 liniile, ambele în cod Gray
 ($00, 01, 11, 10$), astfel încât celulele vecine în diagramă să difere printr-o singură variabilă. În colțul fiecărei
@@ -817,8 +820,8 @@ numărare, toate variabilele de stare comutând astfel în același moment.
 
 #v(1em)
 
-Diagramele stărilor următoare indică, pentru fiecare stare prezentă $Q(t)$, starea în care trece automatul la apariția
-unui eveniment de numărare, $Q(t+1)$. În absența unui eveniment, automatul rămâne în starea curentă ($Q(t+1) = Q(t)$),
+Diagramele stărilor următoare indică, pentru fiecare stare prezentă $y(t)$, starea în care trece automatul la apariția
+unui eveniment de numărare, $y(t+1)$. În absența unui eveniment, automatul rămâne în starea curentă ($y(t+1) = y(t)$),
 această funcție de memorare fiind asigurată de bistabilii registrului de stare.
 
 Conform organigramei, la apariția unui eveniment starea următoare depinde numai de tipul acestuia (direct sau invers).
@@ -880,7 +883,7 @@ $X = 0$ (jos).
                 #raw(bits(seq.at(prv(k)), 4))
             ]
         },
-        caption: [Diagrama stărilor următoare: $Q(t+1)$ pentru $X = 1$ (sus) și $X = 0$ (jos).],
+        caption: [Diagrama stărilor următoare: $y(t+1)$ pentru $X = 1$ (sus) și $X = 0$ (jos).],
         w: 4.2em,
         h: 3.4em,
     ) <fig_diag_t1>
@@ -888,9 +891,9 @@ $X = 0$ (jos).
 
 === Diagramele stărilor următoare pentru fiecare variabilă de stare
 
-Diagrama din @fig_diag_t1 se descompune în patru diagrame, câte una pentru fiecare variabilă de stare $Q_i (t+1)$,
+Diagrama din @fig_diag_t1 se descompune în patru diagrame, câte una pentru fiecare variabilă de stare $y_i (t+1)$,
 $i = 0, 1, 2, 3$. Variabila de sens $X$ este introdusă ca variabilă reziduală (înscrisă în celule), astfel încât
-diagramele rămân de dimensiune $4 times 4$. Pentru fiecare celulă, comparând bitul $Q_i$ al stării următoare în cele
+diagramele rămân de dimensiune $4 times 4$. Pentru fiecare celulă, comparând bitul $y_i$ al stării următoare în cele
 două regimuri, rezultă una dintre situațiile:
 
 #align(center)[
@@ -899,7 +902,7 @@ două regimuri, rezultă una dintre situațiile:
         align: center + horizon,
         stroke: 0.5pt + luma(150),
         inset: (x: 10pt, y: 5pt),
-        table.header([*$Q_i (t+1)$ pentru $X = 1$*], [*$Q_i (t+1)$ pentru $X = 0$*], [*Se înscrie în celulă*]),
+        table.header([*$y_i (t+1)$ pentru $X = 1$*], [*$y_i (t+1)$ pentru $X = 0$*], [*Se înscrie în celulă*]),
         [0], [0], [$0$],
         [1], [1], [$1$],
         [1], [0], [$X$],
@@ -910,22 +913,22 @@ două regimuri, rezultă una dintre situațiile:
 #grid(
     columns: (1fr, 1fr),
     gutter: 1.5em,
-    kmap(s => next-bit(s, 3), w: 2.9em, caption: [Diagrama stării următoare $Q_3 (t+1)$.]),
-    kmap(s => next-bit(s, 2), w: 2.9em, caption: [Diagrama stării următoare $Q_2 (t+1)$.]),
+    kmap(s => next-bit(s, 3), w: 2.9em, caption: [Diagrama stării următoare $y_3 (t+1)$.]),
+    kmap(s => next-bit(s, 2), w: 2.9em, caption: [Diagrama stării următoare $y_2 (t+1)$.]),
 
-    kmap(s => next-bit(s, 1), w: 2.9em, caption: [Diagrama stării următoare $Q_1 (t+1)$.]),
-    kmap(s => next-bit(s, 0), w: 2.9em, caption: [Diagrama stării următoare $Q_0 (t+1)$.]),
+    kmap(s => next-bit(s, 1), w: 2.9em, caption: [Diagrama stării următoare $y_1 (t+1)$.]),
+    kmap(s => next-bit(s, 0), w: 2.9em, caption: [Diagrama stării următoare $y_0 (t+1)$.]),
 )
 
 Exemplu de citire: în starea $S_1$ (codul `0101`, celula 5), la numărare directă automatul trece în $S_2$ (`0011`), iar
-la numărare inversă în $S_0$ (`0000`). Pentru variabilele $Q_3$ și $Q_2$ ambele valori sunt 0, deci în celula 5 a
-diagramelor $Q_3 (t+1)$ și $Q_2 (t+1)$ se înscrie $0$; pentru $Q_1$ și $Q_0$ valorile sunt 1, respectiv 0, deci se
+la numărare inversă în $S_0$ (`0000`). Pentru variabilele $y_3$ și $y_2$ ambele valori sunt 0, deci în celula 5 a
+diagramelor $y_3 (t+1)$ și $y_2 (t+1)$ se înscrie $0$; pentru $y_1$ și $y_0$ valorile sunt 1, respectiv 0, deci se
 înscrie $X$. Analog, în starea $S_8$ (codul `0010`, celula 2) automatul trece în $S_9$ (`1100`) sau în $S_7$ (`1001`):
-bitul $Q_0$ este 0 la numărare directă și 1 la numărare inversă, deci în celula 2 a diagramei $Q_0 (t+1)$ se înscrie
+bitul $y_0$ este 0 la numărare directă și 1 la numărare inversă, deci în celula 2 a diagramei $y_0 (t+1)$ se înscrie
 $overline(X)$.
 
-Aceste patru diagrame descriu complet funcția de tranziție a automatului, $Q(t+1) = f(X, Q(t))$, și constituie punctul
-de plecare pentru etapa următoare: obținerea funcțiilor de excitație ale bistabililor D (pentru care $D_i = Q_i (t+1)$)
+Aceste patru diagrame descriu complet funcția de tranziție a automatului, $y(t+1) = f(X, y(t))$, și constituie punctul
+de plecare pentru etapa următoare: obținerea funcțiilor de excitație ale bistabililor D (pentru care $D_i = y_i (t+1)$)
 și JK (prin aplicarea tabelului de excitație al bistabilului JK pe fiecare celulă).
 
 #pagebreak()
