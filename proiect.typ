@@ -384,6 +384,112 @@
 #let grup-J = grup-D.map(gs => gs.filter(g => g.v != "1"))
 #let grup-K = grup-J.map(gs => gs.map(g => (..g, v: if g.v == "x" { "xn" } else { "x" })))
 
+// FUNCTIILE DE IESIRE: Z_j = bitul j al numarului afisat in starea cu codul c
+#let z-sym(j) = c => str(bit(seq.at(st-of(c)), j))
+// gruparile pentru diagramele Karnaugh ale iesirilor (l = eticheta subcubului, red = termen redundant anti-hazard)
+#let gz(l, t, ..c, red: false) = (l: l, t: t, c: c.pos(), red: red)
+#let grup-Z = (
+    (
+        gz("a", "y3 ~y2 y1", 10, 11),
+        gz("b", "y3 ~y2 ~y0", 8, 10),
+        gz("c", "y3 y1 ~y0", 10, 14),
+        gz("d", "~y2 y1 ~y0", 2, 10),
+        gz("e", "~y3 y2 ~y1 ~y0", 4),
+        gz("f", "~y3 y2 y1 y0", 7),
+        gz("g", "y3 y2 ~y1 y0", 13),
+    ),
+    (
+        gz("a", "y2 y1", 6, 7, 14, 15),
+        gz("b", "~y2 ~y1 y0", 1, 9),
+        gz("c", "y3 y1 ~y0", 10, 14),
+        gz("d", "y3 y2 y0", 13, 15),
+    ),
+    (
+        gz("a", "~y3 y1", 2, 3, 6, 7),
+        gz("b", "~y2 y1", 2, 3, 10, 11),
+        gz("c", "y1 y0", 3, 7, 11, 15),
+        gz("d", "y3 y2 ~y1 ~y0", 12),
+    ),
+    (
+        gz("a", "y1 ~y0", 2, 6, 10, 14),
+        gz("b", "~y3 ~y2 y0", 1, 3),
+        gz("c", "~y3 y2 ~y1", 4, 5),
+        gz("d", "~y3 ~y2 y1", 2, 3, red: true),
+    ),
+)
+
+// verificare: fiecare grupare contine exact subcubul termenului si numai celule cu 1;
+// gruparile neredundante acopera exact celulele cu 1 (forma minima), iar cu termenul redundant functia nu se schimba
+#let verifica-z(j, groups) = {
+    let f = z-sym(j)
+    for g in groups {
+        let cub = range(16).filter(c => tm-val(g.t, c, 0))
+        assert(cub == g.c.sorted(), message: "grupare gresita Z" + str(j) + ": " + g.t)
+        assert(g.c.all(c => f(c) == "1"), message: "subcub cu 0 in Z" + str(j) + ": " + g.t)
+    }
+    for c in range(16) {
+        let e = groups.filter(g => not g.red).any(g => tm-val(g.t, c, 0))
+        assert(e == (f(c) == "1"), message: "Z" + str(j) + " gresit in celula " + str(c))
+    }
+}
+
+// expresia: termenii separati prin +, rupta pe doua randuri dupa al patrulea termen
+#let expr-z(groups, cu-red: false) = {
+    let ts = groups.filter(g => cu-red or not g.red).map(g => tm-str(g.t))
+    if ts.len() > 4 { ts.slice(0, 4).join(" + ") + " \\ & quad + med " + ts.slice(4).join(" + ") } else {
+        ts.join(" + ")
+    }
+}
+
+#let c-red = rgb("#b8312f")
+// diagrama Karnaugh a iesirii Z_j: celulele cu 1 colorate, etichetele subcuburilor in coltul din stanga jos
+#let kmap-z(j, groups) = kmap(
+    c => {
+        z-sym(j)(c)
+        let et = groups.filter(g => g.c.contains(c))
+        if et.len() > 0 {
+            place(bottom + left, dx: -3pt, dy: 3pt, text(size: 0.6em, {
+                for (n, g) in et.enumerate() {
+                    if n > 0 { h(1.5pt) }
+                    text(fill: if g.red { c-red } else { rgb("#1f5fa8") }, g.l)
+                }
+            }))
+        }
+    },
+    w: 3.3em,
+    h: 2.7em,
+    fill-fn: c => if z-sym(j)(c) == "1" { c-unu } else { none },
+    caption: [Diagrama Karnaugh a funcției de ieșire #mth("Z_" + str(j)).],
+)
+
+// tabelul subcuburilor unei iesiri
+#let tabel-z(groups) = table(
+    columns: 3,
+    align: (center, left, center),
+    stroke: 0.5pt + luma(150),
+    inset: (x: 7pt, y: 4pt),
+    table.header([*Subcub*], [*Celulele*], [*Termenul*]),
+    ..groups
+        .map(g => (
+            text(fill: if g.red { c-red } else { rgb("#1f5fa8") }, g.l),
+            [#g.c.map(str).join(", ")#if g.red [ (redundant)]],
+            mth(tm-str(g.t)),
+        ))
+        .flatten(),
+)
+
+#let bloc-z(j) = {
+    let gs = grup-Z.at(3 - j)
+    verifica-z(j, gs)
+    grid(
+        columns: (auto, 1fr),
+        column-gutter: 1.5em,
+        align: horizon,
+        kmap-z(j, gs), align(center, tabel-z(gs.filter(g => not g.red))),
+    )
+    mth-bloc("Z_" + str(j) + " &= " + expr-z(gs))
+}
+
 // DESCRIEREA PROIECTULUI
 
 #v(2em)
@@ -1414,6 +1520,139 @@ de paritate: $J_0 = x xor y_3 xor y_2 xor y_1$ și $K_0 = overline(J_0)$.
 
 Toate expresiile obținute au fost verificate prin înlocuire în tabelul de tranziție (@tab_tranzitie), pentru toate cele
 16 stări și ambele sensuri de numărare.
+
+#pagebreak()
+
+#align(left)[
+    == Funcțiile de Ieșire <sec_iesiri>
+]
+
+#v(before_rect)
+
+#cerinta[
+    Obținerea expresiilor funcțiilor de ieșire ale automatului.
+]
+
+#v(1em)
+
+// automat Moore: iesirile depind numai de stare
+Automatul proiectat este de tip Moore: valoarea afișată depinde numai de starea în care se află automatul, nu și de
+variabila de sens $x$. Funcțiile de ieșire au, prin urmare, forma
+
+$
+    Z_j = g_j (y_3, y_2, y_1, y_0), quad j = 0, 1, 2, 3,
+$
+
+și sunt realizate de o secțiune logică combinațională separată, care convertește codul stării, $y_3 y_2 y_1 y_0$, în
+numărul afișat, $Z_3 Z_2 Z_1 Z_0$. Această secțiune este necesară deoarece, în urma codificării adiacente a stărilor
+(@sec_codificare), ieșirea nu mai coincide cu starea. Deoarece funcțiile de ieșire nu depind de $x$, ele se obțin din
+diagrame Karnaugh obișnuite, fără variabile introduse. De asemenea, toate cele 16 combinații ale variabilelor de stare
+sunt utilizate, deci diagramele nu conțin combinații indiferente, iar funcțiile sunt complet specificate.
+
+// tabelul de adevar, ordonat dupa cod
+Diagramele se completează pe baza codificării din @tab_cod. Pentru ușurința citirii, în @tab_iesiri aceeași informație
+este ordonată după codul stării, adică după numărul celulei din diagrama Karnaugh. De exemplu, celula 7 (codul `0111`)
+corespunde stării $S_5$, în care se afișează numărul 14 (`1110`), deci în celula 7 se înscrie 1 în diagramele $Z_3$,
+$Z_2$ și $Z_1$ și 0 în diagrama $Z_0$.
+
+#figure(
+    table(
+        columns: 10,
+        align: center + horizon,
+        stroke: 0.5pt + luma(150),
+        inset: (x: 6pt, y: 4pt),
+        table.header(
+            ..range(2)
+                .map(_ => (
+                    [*Celula*],
+                    [*#q3#q2#q1#q0*],
+                    [*Starea*],
+                    [*$Z_3 Z_2 Z_1 Z_0$*],
+                    [*N*],
+                ))
+                .flatten(),
+        ),
+        ..for c in range(8) {
+            for cc in (c, c + 8) {
+                let k = st-of(cc)
+                ([#cc], raw(bits(cc, 4)), [$S_#k$], raw(bits(seq.at(k), 4)), [#seq.at(k)])
+            }
+        },
+    ),
+    caption: [Tabelul de adevăr al funcțiilor de ieșire, ordonat după codul stării.],
+) <tab_iesiri>
+
+// metoda
+Pentru fiecare funcție de ieșire, celulele care conțin 1 se grupează în subcuburi cât mai mari, de dimensiune putere a
+lui 2 (1, 2, 4 sau 8 celule adiacente), astfel încât fiecare celulă cu 1 să fie acoperită de cel puțin un subcub, iar
+numărul de subcuburi să fie minim @moldo @wakerly2002. Fiecărui subcub îi corespunde un termen produs, iar funcția
+rezultă ca disjuncția acestor termeni. Celulele cu 1 sunt marcate cu verde, iar în colțul din stânga jos al fiecărei
+celule sunt trecute etichetele subcuburilor din care face parte; subcuburile pot cuprinde și celule situate pe
+marginile opuse ale diagramei.
+
+=== Funcția de ieșire $Z_3$
+
+#bloc-z(3)
+
+Funcția $Z_3$ este cea mai complexă. Celulele 4, 7 și 13 nu au nicio celulă vecină care să conțină 1, deci fiecare
+dintre ele formează singură un subcub, căruia îi corespunde un termen cu toate cele patru variabile. Celula 10 face parte
+din patru subcuburi (a, b, c și d), deoarece este singura celulă prin care celulele 2, 8, 11 și 14 se pot grupa.
+
+=== Funcția de ieșire $Z_2$
+
+#bloc-z(2)
+
+Pentru $Z_2$ există două acoperiri minime echivalente: celula 13 poate fi grupată fie cu celula 15 (subcubul
+$y_3 thin y_2 thin y_0$, ales mai sus), fie cu celula 9 (subcubul $y_3 thin overline(y_1) thin y_0$), ambele variante
+având același număr de termeni și de literali.
+
+=== Funcția de ieșire $Z_1$
+
+#bloc-z(1)
+
+=== Funcția de ieșire $Z_0$
+
+#bloc-z(0)
+
+// hazard la iesire
+Forma minimă a funcției $Z_0$ trebuie însă analizată și din punctul de vedere al hazardului. La tranziția dintre stările
+$S_2$ (codul `0011`, celula 3) și $S_3$ (codul `0010`, celula 2), care are loc în ambele sensuri de numărare, ieșirea
+$Z_0$ are valoarea 1 atât înainte, cât și după tranziție (numerele afișate sunt 3 și 11). Cele două celule sunt însă
+acoperite de subcuburi diferite: celula 3 de subcubul b, iar celula 2 de subcubul a. La trecerea din $S_2$ în $S_3$
+variabila $y_0$ comută din 1 în 0, termenul $overline(y_3) thin overline(y_2) thin y_0$ devine 0, iar termenul
+$y_1 thin overline(y_0)$ devine 1. Dacă primul se anulează înainte ca al doilea să devină 1 (din cauza întârzierii
+inversorului care generează $overline(y_0)$), la ieșire apare un impuls parazit de scurtă durată în 0 (_hazard static
+în 1_). Situația este analogă la trecerea inversă, din $S_3$ în $S_2$. Pentru a elimina acest hazard se adaugă termenul redundant corespunzător subcubului d, format din
+celulele 2 și 3 (marcat cu roșu în diagramă), care rămâne egal cu 1 pe toată durata tranziției:
+
+$
+    Z_0 = y_1 thin overline(y_0) + overline(y_3) thin overline(y_2) thin y_0 + overline(y_3) thin y_2 thin overline(y_1)
+    + underbrace(overline(y_3) thin overline(y_2) thin y_1, "termen redundant").
+$
+
+Pentru celelalte trei funcții de ieșire nu există astfel de situații: la fiecare tranziție a automatului în care o ieșire
+rămâne egală cu 1, cele două celule implicate sunt acoperite de un subcub comun. Spre deosebire de ieșiri, care sunt
+transmise permanent în exterior, funcțiile de excitație sunt preluate de bistabili numai la apariția frontului activ,
+după stabilizarea lor, astfel încât eventualele impulsuri parazite ale acestora nu influențează funcționarea
+automatului.
+
+// concluzie
+În concluzie, funcțiile de ieșire ale automatului sunt:
+
+#rect(width: 100%, inset: 10pt, stroke: 0.5pt + luma(150))[
+    #mth-bloc(
+        range(4)
+            .map(i => {
+                let j = 3 - i
+                "Z_" + str(j) + " &= " + expr-z(grup-Z.at(i), cu-red: true)
+            })
+            .join(" \\ "),
+    )
+]
+
+Expresiile au fost verificate pentru toate cele 16 stări, prin comparare cu numerele cerute de caietul de sarcini
+(@tab_iesiri). Împreună cu funcțiile de excitație din @sec_excitatie, ele descriu complet secțiunea combinațională a
+automatului și constituie punctul de plecare pentru implementarea cu circuite integrate.
 
 #pagebreak()
 
