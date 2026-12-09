@@ -4,14 +4,20 @@
 #let q2 = $y_2$
 #let q1 = $y_1$
 #let q0 = $y_0$
-#let xn = $overline(X)$
+#let xn = $overline(x)$
 #let cu = $"CU"$
 #let cd = $"CD"$
 
+// secventa de numarare = valoarea iesirilor Z3Z2Z1Z0 in starea S_k (numarul afisat)
 #let seq = (0, 5, 3, 11, 7, 14, 1, 9, 2, 12, 6, 13, 15, 10, 4, 8)
+// codul starii S_k (variabilele de stare y3y2y1y0): cod Gray reflectat, Gray(k) = k xor (k >> 1)
+// doua stari consecutive (si S15 -> S0) difera printr-un singur bit => toate tranzitiile sunt adiacente
+#let cod = (0, 1, 3, 2, 6, 7, 5, 4, 12, 13, 15, 14, 10, 11, 9, 8)
 #let nxt(k) = calc.rem(k + 1, 16)
 #let prv(k) = calc.rem(k + 15, 16)
 #let pos-of(v) = seq.position(x => x == v)
+// indicele starii care are codul c
+#let st-of(c) = cod.position(v => v == c)
 #let bit(n, i) = calc.rem(calc.quo(n, calc.pow(2, i)), 2)
 #let bits(n, w) = range(w - 1, -1, step: -1).map(i => str(bit(n, i))).join()
 
@@ -186,11 +192,12 @@
     caption: caption,
 )
 
+// valoarea bitului b al starii urmatoare pentru starea cu codul s, exprimata in functie de variabila de sens x
 #let next-bit(s, b) = {
-    let k = pos-of(s)
-    let u = bit(seq.at(nxt(k)), b)
-    let d = bit(seq.at(prv(k)), b)
-    if u == d { str(u) } else if u == 1 { $X$ } else { $overline(X)$ }
+    let k = st-of(s)
+    let u = bit(cod.at(nxt(k)), b)
+    let d = bit(cod.at(prv(k)), b)
+    if u == d { str(u) } else if u == 1 { $x$ } else { $overline(x)$ }
 }
 
 
@@ -373,7 +380,8 @@ Un automat secvențial *asincron* nu dispune de un semnal de tact global care s�
 tranzițiile. Trecerea dintr-o stare în alta este declanșată direct de modificările variabilelor de intrare, iar
 automatul rămâne într-o stare _stabilă_ atât timp cât intrările nu se modifică @stefan2000. În cazul temei de față,
 evenimentele care provoacă evoluția automatului sunt fronturile pozitive ($0 arrow.t 1$) ale semnalelor de numărare #cu
-(Count Up) și #cd (Count Down), aplicate din exterior; nu există un ceas propriu al sistemului.
+(Count Up) și #cd (Count Down), aplicate din exterior și notate în continuare $x_1$, respectiv $x_2$; nu există un ceas
+propriu al sistemului.
 
 // profesorul defineste un algoritm de analiza al circuitelor logice secventiale asincrone
 //
@@ -414,7 +422,7 @@ La circuitele secvențiale asincrone nu există semnal de tact. Tranzițiile sun
 intrărilor, iar noua stare se stabilește după timpul de propagare prin bucla de reacție. Aceste circuite răspund mai
 repede, dar proiectarea lor trebuie să evite cursele critice, care apar când mai multe variabile de stare se modifică
 simultan. Automatul proiectat în această lucrare este asincron: rolul fronturilor de tact îl preiau fronturile pozitive
-ale semnalelor externe #cu și #cd.
+ale semnalelor externe #cu și #cd ($x_1$ și $x_2$).
 
 // trebuie parcurs tabelul de tranzitii, care e diferenta intre tabela de tranzitii si caietul de sarcini
 //
@@ -448,40 +456,30 @@ Se cere sinteza unui automat secvențial asincron care funcționează ca număr�
 ]
 
 Automatul este reversibil, putând parcurge aceeași secvență și în sens invers. Cele două regimuri de funcționare sunt
-determinate de combinațiile semnalelor #cu și #cd din tabelul de mai jos.
+determinate de combinațiile semnalelor de intrare #cu și #cd din tabelul de mai jos. În continuare, cele două intrări
+fizice ale automatului se notează cu $x_1 = #cu$ și $x_2 = #cd$, mulțimea variabilelor de intrare fiind $X = {x_1,
+x_2}$.
 
 #align(center)[
     #figure(
         table(
-            columns: (5em, 5em, 10em),
+            columns: (6em, 6em, 10em),
             align: center + horizon,
             stroke: 0.5pt + luma(150),
-            table.header([*#cu*], [*#cd*], [*Modul*]),
+            table.header([*$x_1$ (#cu)*], [*$x_2$ (#cd)*], [*Modul*]),
             [$0 arrow.t 1$], [$1$], [Numără direct],
             [$1$], [$0 arrow.t 1$], [Numără invers],
         ),
         caption: [Regimurile de funcționare ale automatului.],
-    )
+    ) <tab_regimuri>
 ]
 
 Secvența conține toate cele $16$ numere reprezentabile pe 4 biți, fiecare apărând o singură dată, deci automatul are
-$N = 16$ stări distincte, notate în continuare $S_0, S_1, ..., S_15$ în ordinea în care apar în secvență. Numărul minim
-de variabile de stare este
-
-$
-    n = ceil(log_2 N) = ceil(log_2 16) = 4,
-$
-
-astfel încât registrul de stare va conține patru automate elementare (bistabili), notate cu indicii $i = 0, ..., 3$.
-Ieșirea $Q_i$ a bistabilului $i$ reprezintă variabila de stare $y_i$, iar starea automatului este dată de combinația
-#q3#q2#q1#q0; indicele fiecărei variabile corespunde ponderii bitului ($2^i$). Deoarece se cere o numărare _binară_,
-pentru fiecare stare s-a ales drept cod chiar reprezentarea binară naturală a numărului afișat (#q3 -- bitul cel mai
-semnificativ). Această alocare are două consecințe importante:
-
-- ieșirile automatului coincid cu variabilele de stare, $Z_i = y_i$, deci automatul este de tip *Moore*, iar funcțiile
-    de ieșire nu mai necesită o logică de decodificare;
-- toate cele $2^4 = 16$ combinații ale variabilelor de stare sunt utilizate, prin urmare nu există combinații
-    indiferente, iar funcțiile stărilor următoare sunt complet specificate.
+$N = 16$ stări distincte, notate în continuare $S_0, S_1, ..., S_15$ în ordinea în care apar în secvență. Numărul afișat
+în fiecare stare este furnizat pe cele patru ieșiri ale automatului, $Z_3 Z_2 Z_1 Z_0$ ($Z_3$ -- bitul cel mai
+semnificativ); de exemplu, în starea $S_1$ ieșirile au valoarea $Z_3 Z_2 Z_1 Z_0 = 0101$ (numărul 5). Corespondența
+dintre stări și numerele afișate este dată în @tab_stari: starea $S_k$ este starea în care se afișează al $k$-lea număr
+din secvență.
 
 #grid(
     columns: (1fr, 1.3fr),
@@ -494,35 +492,47 @@ semnificativ). Această alocare are două consecințe importante:
                 align: center + horizon,
                 stroke: 0.5pt + luma(150),
                 inset: (x: 7pt, y: 4pt),
-                table.header([*Starea*], [*N*], [*#q3*], [*#q2*], [*#q1*], [*#q0*]),
+                table.header([*Starea*], [*N*], [*$Z_3$*], [*$Z_2$*], [*$Z_1$*], [*$Z_0$*]),
                 ..for k in range(16) {
                     let v = seq.at(k)
                     ([$S_#k$], [#v], ..range(3, -1, step: -1).map(i => [#bit(v, i)]))
                 },
             ),
-            caption: [Codificarea stărilor automatului.],
-        ) <tab_cod>
+            caption: [Stările automatului și numărul afișat în fiecare stare.],
+        ) <tab_stari>
     ],
     [
-        Pe lângă cele două regimuri active, trebuie precizat comportamentul automatului pentru celelalte situații
-        posibile ale intrărilor:
+        // comportamentul pentru celelalte combinatii ale intrarilor
+        Tabelul precizează ce trebuie să afișeze automatul în fiecare stare, adică funcția de ieșire. El nu reprezintă
+        codificarea stărilor: valorile variabilelor de stare #q3#q2#q1#q0 se aleg ulterior, în @sec_codificare, după
+        criteriul adiacenței tranzițiilor.
 
-        - dacă #cu și #cd sunt stabile (nu apare niciun front pozitiv), automatul rămâne în starea curentă, care este o
-            stare stabilă;
-        - un front $0 arrow.t 1$ pe #cu în timp ce $#cd = 0$, respectiv pe #cd în timp ce $#cu = 0$, nu corespunde
-            niciunui regim din caietul de sarcini și nu produce tranziție;
+        În repaus, ambele intrări se află la nivelul logic 1. Pe lângă cele două regimuri active, trebuie precizat
+        comportamentul automatului pentru celelalte situații posibile ale intrărilor:
+
+        - dacă $x_1$ și $x_2$ sunt stabile (nu apare niciun front pozitiv), automatul rămâne în starea curentă, care
+            este o stare stabilă;
+        - un front $0 arrow.t 1$ pe $x_1$ în timp ce $x_2 = 0$, respectiv pe $x_2$ în timp ce $x_1 = 0$, nu
+            corespunde niciunui regim din caietul de sarcini și nu produce tranziție;
         - aplicarea simultană a fronturilor pe ambele intrări este considerată o combinație interzisă (nu apare în
             funcționarea normală).
-
-        Pentru scrierea compactă a condițiilor de tranziție se folosesc notațiile:
-
-        $
-            E_D = #cu arrow.t dot #cd, #h(2em) E_I = #cd arrow.t dot #cu
-        $
-
-        unde $E_D$ este evenimentul de numărare directă, iar $E_I$ evenimentul de numărare inversă.
     ],
 )
+
+// variabila de sens x (litera mica, ca in exemplul din curs)
+La apariția unui impuls de numărare, starea următoare depinde numai de sensul numărării. Din acest motiv se introduce
+variabila de sens $x$, definită pe baza celor două rânduri din @tab_regimuri:
+
+$
+    x = cases(
+        1 #h(1em) #text(font: "UT Sans")[numărare directă: front $0 arrow.t 1$ pe $x_1$, în timp ce $x_2 = 1$;],
+        0 #h(1em) #text(font: "UT Sans")[numărare inversă: front $0 arrow.t 1$ pe $x_2$, în timp ce $x_1 = 1$.],
+    )
+$
+
+Frontul impulsului stabilește momentul tranziției, iar $x$ precizează sensul ei. Valoarea lui $x$ se poate stabili din
+nivelurile intrărilor înaintea frontului activ: înaintea unei numărări directe $x_1 = 0$ și $x_2 = 1$, iar înaintea unei
+numărări inverse $x_1 = 1$ și $x_2 = 0$; prin urmare, $x$ coincide cu nivelul intrării $x_2$ dinaintea frontului.
 == Diagrama starilor.
 
 #rect(
@@ -552,19 +562,22 @@ semnificativ). Această alocare are două consecințe importante:
 // interna stabila.
 
 Proiectarea urmărește etapele metodei organigramei: transpunerea caietului de sarcini într-o diagramă a stărilor,
-construirea organigramei funcționale, alocarea codurilor (diagrama stărilor la momentul $t$) și obținerea diagramelor
+construirea organigramei funcționale, codificarea stărilor (diagrama stărilor la momentul $t$) și obținerea diagramelor
 stărilor următoare (momentul $t+1$), pe baza cărora se vor determina ulterior funcțiile de excitație ale bistabililor.
 
 Diagrama stărilor (graful de tranziție) reprezintă fiecare stare printr-un nod, iar fiecare tranziție printr-un arc
 orientat, etichetat cu condiția care o provoacă @moldo. Pentru automatul proiectat, din fiecare stare $S_k$ pleacă trei
 arce:
 
-- spre starea $S_(k+1)$, la apariția evenimentului $E_D$ (numărare directă);
-- spre starea $S_(k-1)$, la apariția evenimentului $E_I$ (numărare inversă);
-- spre ea însăși (buclă), cât timp nu apare niciun eveniment activ: $overline(E_D) dot overline(E_I)$.
+- spre starea $S_(k+1)$, la apariția unui impuls de numărare directă ($x = 1$, front pe $x_1$);
+- spre starea $S_(k-1)$, la apariția unui impuls de numărare inversă ($x = 0$, front pe $x_2$);
+- spre ea însăși (buclă), cât timp nu apare niciun impuls de numărare (starea este stabilă).
 
-Indicii se consideră modulo 16, astfel încât succesorul stării $S_15$ (codul `1000`) este $S_0$ (codul `0000`), iar
-predecesorul stării $S_0$ este $S_15$, secvența fiind circulară în ambele sensuri.
+Indicii se consideră modulo 16, astfel încât succesorul stării $S_15$ (în care se afișează numărul 8) este $S_0$ (în
+care se afișează numărul 0), iar predecesorul stării $S_0$ este $S_15$, secvența fiind circulară în ambele sensuri. Sub
+fiecare stare este trecută valoarea ieșirilor $Z_3 Z_2 Z_1 Z_0$, adică numărul afișat; codurile binare ale stărilor
+(valorile variabilelor de stare) nu sunt încă stabilite în această etapă, ele fiind alese ulterior, în
+@sec_codificare.
 
 
 #figure(
@@ -622,137 +635,49 @@ predecesorul stării $S_0$ este $S_15$, secvența fiind circulară în ambele se
         content((0, 0), block(width: 8.2cm)[
             #set text(size: 8.5pt)
             #set par(justify: false)
-            #std.line(length: 1.1cm, stroke: 1pt + blue) #v(-8pt) #h(1.3cm) numărare directă:
-            $E_D = #cu arrow.t dot #cd$ \
-            #std.line(length: 1.1cm, stroke: 1pt + red) #v(-8pt) #h(1.3cm) numărare inversă: $E_I = #cd arrow.t dot #cu$
-            \
-            #std.line(length: 1.1cm, stroke: 1pt + luma(140)) #v(-8pt) #h(1.3cm) stare stabilă:
-            $overline(E_D) dot overline(E_I)$
+            #std.line(length: 1.1cm, stroke: 1pt + blue) #v(-8pt) #h(1.3cm) numărare directă: $x = 1$ (front pe $x_1$) \
+            #std.line(length: 1.1cm, stroke: 1pt + red) #v(-8pt) #h(1.3cm) numărare inversă: $x = 0$ (front pe $x_2$) \
+            #std.line(length: 1.1cm, stroke: 1pt + luma(140)) #v(-8pt) #h(1.3cm) stare stabilă: niciun impuls
         ])
     }),
-    caption: [Diagrama stărilor automatului (sub fiecare stare este trecut codul #q3#q2#q1#q0).],
+    caption: [Diagrama stărilor automatului (sub fiecare stare este trecută ieșirea $Z_3 Z_2 Z_1 Z_0$).],
 ) <fig_diag_stari>
+
+// tabelul automatului Moore, in forma din curs: stari pe linii, sensul numararii pe coloane, iesirea g
+Diagrama stărilor se poate scrie și sub forma tabelului automatului Moore (@tab_moore). Pe linii se află starea prezentă
+$S$, pe coloanele $x = 1$ și $x = 0$ starea următoare la apariția unui impuls de numărare directă, respectiv inversă,
+iar ultima coloană conține funcția de ieșire $g$, care depinde numai de starea prezentă: $Z_3 Z_2 Z_1 Z_0 = g(S)$, adică
+numărul afișat în starea respectivă.
+
+#figure(
+    table(
+        columns: 8,
+        align: center + horizon,
+        stroke: 0.5pt + luma(150),
+        inset: (x: 7pt, y: 4pt),
+        table.header(..range(2).map(_ => ([*$S$ \\ $x$*], [*$1$*], [*$0$*], [*$g$*])).flatten()),
+        ..for i in range(8) {
+            for k in (i, i + 8) {
+                ([$S_#k$], [$S_#nxt(k)$], [$S_#prv(k)$], raw(bits(seq.at(k), 4)))
+            }
+        },
+    ),
+    caption: [Tabelul automatului Moore ($x = 1$: numărare directă, $x = 0$: numărare inversă).],
+) <tab_moore>
 
 #pagebreak()
 
 == Metoda organigramei
 
-Metoda organigramei este o metodă grafică ce permite transpunerea directă, rapidă și intuitivă a condițiilor de
-funcționare pe care trebuie să le îndeplinească circuitul secvențial, sub forma unei scheme logice asemănătoare unui
-program, alcătuită din intrări, stări și decizii. Elementele de bază ale organigramei de funcționare a oricărui circuit
-secvențial, reprezentate în @fig_simboluri, sunt:
-
-- *elementul de intrare* (a) -- un romb în care se înscrie variabila de intrare care exercită controlul; are o cale de
-    intrare și două căi de ieșire, marcate cu 0 (NU, fals) și 1 (DA, adevărat), după valoarea variabilei testate;
-- *elementul de stare* (b) -- un cerc în care se înscrie denumirea stării stabile; are o cale de intrare în stare și o
-    cale de ieșire din stare;
-- *elementul de ieșire* (c) -- un dreptunghi în care se înscrie denumirea variabilei de ieșire activate.
-
-Așadar, în cercuri se notează stările circuitului, în dreptunghiuri ieșirile, iar intrările, testate în vederea
-stabilirii evoluției circuitului, sunt plasate în romburi. Un drum care pleacă dintr-un element de stare, trece prin
-elementele de intrare și ajunge la un alt element de stare descrie o tranziție a circuitului.
-
-#v(before_rect)
-
 #cerinta[
     Întocmirea organigramei funcționale a automatului secvențial descris mai sus.
 ]
 
-#v(1em)
 
-Organigrama se obține prin înlocuirea fiecărui nod al diagramei stărilor cu un bloc ASM. Blocul de stare al stării $S_k$
-conține numele stării și codul ei, care reprezintă în același timp și valoarea ieșirilor (automat Moore, deci nu apar
-blocuri de ieșire condiționată). Arcele care pleacă din $S_k$ sunt descompuse în două blocuri de decizie înlănțuite:
-
-+ primul bloc testează evenimentul de numărare directă $E_D = #cu arrow.t dot #cd$; pe ieșirea 1 automatul trece în
-    starea $S_(k+1)$;
-+ pe ieșirea 0 a primului bloc se testează evenimentul de numărare inversă $E_I = #cd arrow.t dot #cu$; pe ieșirea 1
-    automatul trece în starea $S_(k-1)$, iar pe ieșirea 0 se revine în starea $S_k$ (starea stabilă, în care automatul
-    așteaptă un nou eveniment).
-
-Deoarece cele 16 blocuri ASM formează o buclă închisă în ambele sensuri, pentru claritate tranzițiile de numărare
-inversă și trecerea între cele două coloane ale organigramei au fost reprezentate prin conectori (cercuri care conțin
-numele stării destinație). Fiecare bloc de stare are pe intrare un conector cu propriul nume, în care ajung toate
-săgețile marcate cu acel nume. Ordinea de testare a celor două evenimente nu influențează funcționarea, deoarece $E_D$
-și $E_I$ nu pot fi adevărate simultan.
-
-#let organigrama = cetz.canvas(length: 0.58cm, {
-    import cetz.draw: *
-    let dy = 4.6
-    let arr = (end: "stealth", fill: black, scale: 0.55)
-    let lbl(p, t) = content(p, text(size: 7.5pt)[#t])
-    let conector(p, k) = {
-        circle(p, radius: 0.55, stroke: 0.6pt, fill: white)
-        content(p, text(size: 7.5pt)[$S_#k$])
-    }
-    let romb(c, body) = {
-        let (x, y) = c
-        line((x - 1.8, y), (x, y + 0.8), (x + 1.8, y), (x, y - 0.8), close: true, stroke: 0.6pt, fill: rgb("#fdf6e3"))
-        content(c, text(size: 7.5pt)[#body])
-    }
-    let stare(k, x0, y0, ultima: false, start: false) = {
-        let jy = y0 + 1.0
-        // intrare: conector + nod de jonctiune
-        conector((x0 - 2.9, jy), k)
-        line((x0 - 2.35, jy), (x0, jy), stroke: 0.6pt)
-        circle((x0, jy), radius: 0.09, fill: black, stroke: none)
-        line((x0, jy), (x0, y0 + 0.5), stroke: 0.6pt, mark: arr)
-        if start {
-            rect((x0 - 1.3, jy + 1.0), (x0 + 1.3, jy + 1.9), radius: 0.45, stroke: 0.6pt)
-            content((x0, jy + 1.45), text(size: 7.5pt)[START])
-            line((x0, jy + 1.0), (x0, jy), stroke: 0.6pt)
-        }
-        // blocul de stare
-        rect((x0 - 1.7, y0 - 0.5), (x0 + 1.7, y0 + 0.5), stroke: 0.8pt, fill: rgb("#e8eef6"))
-        content((x0, y0), text(size: 8.5pt)[$S_#k$ : #raw(bits(seq.at(k), 4))])
-        // decizia 1: numarare directa
-        line((x0, y0 - 0.5), (x0, y0 - 1.2), stroke: 0.6pt, mark: arr)
-        romb((x0, y0 - 2.0), [$#cu arrow.t dot #cd$])
-        // decizia 2: numarare inversa
-        let x2 = x0 + 4.5
-        line((x0 + 1.8, y0 - 2.0), (x2 - 1.8, y0 - 2.0), stroke: 0.6pt, mark: arr)
-        lbl((x0 + 2.1, y0 - 1.7), [0])
-        romb((x2, y0 - 2.0), [$#cd arrow.t dot #cu$])
-        // decizia 2 = 0 -> ramane in S_k
-        line((x2, y0 - 1.2), (x2, jy), (x0, jy), stroke: 0.6pt)
-        lbl((x2 + 0.3, y0 - 0.95), [0])
-        // decizia 2 = 1 -> S_(k-1)
-        line((x2 + 1.8, y0 - 2.0), (x2 + 2.65, y0 - 2.0), stroke: 0.6pt, mark: arr)
-        lbl((x2 + 2.05, y0 - 1.7), [1])
-        conector((x2 + 3.2, y0 - 2.0), prv(k))
-        // decizia 1 = 1 -> S_(k+1)
-        lbl((x0 + 0.3, y0 - 3.05), [1])
-        if ultima {
-            line((x0, y0 - 2.8), (x0, y0 - 3.65), stroke: 0.6pt, mark: arr)
-            conector((x0, y0 - 4.2), nxt(k))
-        } else {
-            line((x0, y0 - 2.8), (x0, y0 - dy + 1.0), stroke: 0.6pt)
-        }
-    }
-    for i in range(8) {
-        stare(i, 0, -i * dy, ultima: i == 7, start: i == 0)
-        stare(8 + i, 12.5, -i * dy, ultima: i == 7)
-    }
-})
-
-#figure(
-    organigrama,
-    caption: [Organigrama funcțională a automatului secvențial asincron.],
-) <fig_organigrama>
-
-
-
-
-
-#figure(
-    image("./simboluri-organigrama.svg"),
-    caption: "Elementele fundamentale ale organigramei",
-) <fig_simboluri>
-
-// diagrama ASM -- notatia folosita mai departe, in capitolul de proiectare
-În literatură se folosește frecvent și o notație echivalentă, utilizată în continuare la întocmirea organigramei
-funcționale a automatului. Diagrama ASM (_Algorithmic State Machine_) descrie funcționarea automatului printr-o schemă
-logică asemănătoare unei scheme de program, construită din trei tipuri de blocuri @moldo @mano2002:
+Metoda organigramei este o metodă grafică ce permite transpunerea directă, rapidă și intuitivă a condițiilor de
+funcționare pe care trebuie să le îndeplinească circuitul secvențial, sub forma unei scheme logice asemănătoare unui
+program, alcătuită din intrări, stări și decizii. Elementele de bază ale organigramei de funcționare a oricărui circuit
+secvențial, reprezentate în @fig_simboluri, sunt @moldo @mano2002:
 
 - *blocul de stare* (dreptunghi) -- conține numele stării, codul binar alocat acesteia și ieșirile necondiționate (de
     tip Moore) active în starea respectivă;
@@ -764,7 +689,218 @@ logică asemănătoare unei scheme de program, construită din trei tipuri de bl
 Un bloc de stare împreună cu blocurile de decizie care îi urmează formează un _bloc ASM_ și descrie complet toate
 tranzițiile posibile care pleacă din starea respectivă. Pornind de la organigramă se construiesc diagrama stărilor la
 momentul $t$ (harta de alocare a codurilor) și diagramele stărilor următoare, de la momentul $t+1$, din care se obțin
-apoi funcțiile de excitație ale bistabililor și funcțiile de ieșire.
+apoi funcțiile de excitație ale bistabililor și funcțiile de ieșire. #figure(
+    image("./simboluri-organigrama.svg"),
+    caption: "Elementele fundamentale ale organigramei",
+) <fig_simboluri>
+
+- *elementul de intrare* (a) -- un romb în care se înscrie variabila de intrare care exercită controlul; are o cale de
+    intrare și două căi de ieșire, marcate cu 0 (NU, fals) și 1 (DA, adevărat), după valoarea variabilei testate;
+- *elementul de stare* (b) -- un cerc în care se înscrie denumirea stării stabile; are o cale de intrare în stare și o
+    cale de ieșire din stare;
+- *elementul de ieșire* (c) -- un dreptunghi în care se înscrie denumirea variabilei de ieșire activate.
+
+Așadar, în cercuri se notează stările circuitului, în dreptunghiuri ieșirile, iar intrările, testate în vederea
+stabilirii evoluției circuitului, sunt plasate în romburi. Un drum care pleacă dintr-un element de stare, trece prin
+elementele de intrare și ajunge la un alt element de stare descrie o tranziție a circuitului.
+
+
+
+#v(1em)
+
+// organigrama in notatia din curs: cerc = stare, dreptunghi = iesire, romb = variabila de intrare testata (x)
+Organigrama funcțională se obține direct din diagrama stărilor, folosind elementele din @fig_simboluri. Fiecare stare
+$S_k$ este reprezentată printr-un element de stare (cerc), urmat de un element de ieșire (dreptunghi) în care se înscrie
+valoarea ieșirilor $Z_3 Z_2 Z_1 Z_0$ în starea respectivă, adică numărul afișat. Deoarece automatul este de tip Moore,
+elementul de ieșire urmează imediat elementului de stare și nu depinde de nicio decizie. Lângă fiecare cerc este trecut
+codul stării, #q3#q2#q1#q0, stabilit în @sec_codificare; codul și ieșirea sunt, în general, diferite. Din fiecare stare
+pleacă un singur element de intrare, care testează variabila de sens $x$:
+
++ pe ieșirea 1 ($x = 1$, front pe $x_1$), automatul trece în starea $S_(k+1)$ (numărare directă);
++ pe ieșirea 0 ($x = 0$, front pe $x_2$), automatul trece în starea $S_(k-1)$ (numărare inversă).
+
+Elementul de intrare este parcurs la fiecare impuls de numărare; între două impulsuri automatul rămâne în starea
+curentă, care este o stare stabilă. Organigrama corespunde astfel direct tabelului automatului Moore (@tab_moore),
+tabelului de tranziție și diagramelor stărilor următoare, toate organizate după cele două valori ale variabilei $x$.
+
+Cele 16 stări formează o buclă închisă în ambele sensuri. Pentru claritate, organigrama a fost desenată pe două coloane.
+Tranzițiile de numărare directă ($x = 1$) coboară de la o stare la următoarea, iar cele de numărare inversă ($x = 0$)
+sunt desenate ca bucle de reacție, care urcă înapoi spre intrarea stării precedente. Pentru a evita intersectarea
+liniilor, buclele de reacție sunt trasate alternativ în dreapta și în stânga coloanei. Singurele tranziții care trec de
+la o coloană la alta ($S_7 arrow.l.r S_8$ și $S_15 arrow.l.r S_0$) au fost reprezentate prin conectori, adică cercuri
+mici care conțin numele stării destinație. Săgeata care ajunge într-un conector continuă din conectorul cu același nume
+aflat la intrarea stării respective. Astfel, conectorul $S_0$ de sub starea $S_15$ închide ciclul de numărare directă,
+iar conectorul $S_15$ de lângă starea $S_0$ închide ciclul de numărare inversă.
+
+Între două impulsuri de numărare automatul rămâne în starea curentă (stare stabilă), deoarece starea este memorată de
+bistabilii registrului de stare, iar elementul de intrare $x$ este evaluat numai la apariția unui front activ pe $x_1$
+sau pe $x_2$. Din acest motiv, bucla de așteptare a fiecărei stări (întoarcerea în aceeași stare în lipsa unui
+impuls), prezentă în diagrama stărilor, nu a mai fost desenată în organigramă.
+
+
+#let organigrama = cetz.canvas(length: 0.47cm, {
+    import cetz.draw: *
+    let dy = 5.9
+    let arr = (end: "stealth", fill: black, scale: 0.55)
+    let lbl(p, t) = content(p, text(size: 7.5pt)[#t])
+    let conector(p, k) = {
+        circle(p, radius: 0.6, stroke: 0.6pt, fill: white)
+        content(p, text(size: 7.5pt)[$S_#k$])
+    }
+    let romb(c, body) = {
+        let (x, y) = c
+        line((x - 1.2, y), (x, y + 0.7), (x + 1.2, y), (x, y - 0.7), close: true, stroke: 0.6pt, fill: rgb("#fdf6e3"))
+        content(c, text(size: 9pt)[#body])
+    }
+    // i = pozitia starii in coloana (0..7); k = indicele starii
+    let stare(k, i, x0, y0) = {
+        let r = 0.75
+        let jy = y0 + 1.35
+        let ultima = i == 7
+        // nod de jonctiune deasupra starii (aici intra toate sagetile catre S_k)
+        circle((x0, jy), radius: 0.09, fill: black, stroke: none)
+        line((x0, jy), (x0, y0 + r), stroke: 0.6pt, mark: arr)
+        // conector de intrare, numai pentru starile in care se intra din cealalta coloana
+        if i == 0 or ultima {
+            conector((x0 - 3.0, jy), k)
+            line((x0 - 2.4, jy), (x0, jy), stroke: 0.6pt)
+        }
+        if k == 0 {
+            rect((x0 - 1.3, jy + 0.9), (x0 + 1.3, jy + 1.9), radius: 0.45, stroke: 0.6pt)
+            content((x0, jy + 1.4), text(size: 7.5pt)[START])
+            line((x0, jy + 0.9), (x0, jy), stroke: 0.6pt)
+        }
+        // elementul de stare (cerc) + codul starii y3y2y1y0
+        circle((x0, y0), radius: r, stroke: 0.8pt, fill: rgb("#e8eef6"))
+        content((x0, y0), text(size: 8.5pt)[$S_#k$])
+        content((x0 + r + 0.25, y0 + 0.3), anchor: "west", text(size: 7pt)[#raw(bits(cod.at(k), 4))])
+        // elementul de iesire (dreptunghi): Z3Z2Z1Z0 = numarul afisat
+        line((x0, y0 - r), (x0, y0 - 1.25), stroke: 0.6pt, mark: arr)
+        rect((x0 - 1.55, y0 - 1.25), (x0 + 1.55, y0 - 2.15), stroke: 0.6pt, fill: white)
+        content((x0, y0 - 1.7), text(size: 7.5pt)[$Z = $ #raw(bits(seq.at(k), 4))])
+        // elementul de intrare: variabila de sens x
+        line((x0, y0 - 2.15), (x0, y0 - 2.6), stroke: 0.6pt, mark: arr)
+        let yd = y0 - 3.3
+        romb((x0, yd), [$x$])
+        // x = 0 -> S_(k-1): bucla inapoi spre jonctiunea starii de deasupra,
+        // pe dreapta pentru pozitiile impare si pe stanga pentru cele pare (fara intersectii)
+        let sgn = if calc.odd(i) { 1 } else { -1 }
+        lbl((x0 + sgn * 1.55, yd + 0.3), [0])
+        if i == 0 {
+            line((x0 + sgn * 1.2, yd), (x0 + sgn * 2.15, yd), stroke: 0.6pt, mark: arr)
+            conector((x0 + sgn * 2.75, yd), prv(k))
+        } else {
+            let xr = x0 + sgn * 3.0
+            line((x0 + sgn * 1.2, yd), (xr, yd), (xr, y0 + dy + 1.35), (x0 + sgn * 0.12, y0 + dy + 1.35),
+                stroke: 0.6pt, mark: arr)
+        }
+        // x = 1 -> S_(k+1)
+        lbl((x0 + 0.3, yd - 1.0), [1])
+        if ultima {
+            line((x0, yd - 0.7), (x0, yd - 1.45), stroke: 0.6pt, mark: arr)
+            conector((x0, yd - 2.05), nxt(k))
+        } else {
+            line((x0, yd - 0.7), (x0, y0 - dy + 1.35), stroke: 0.6pt)
+        }
+    }
+    for i in range(8) {
+        stare(i, i, 0, -i * dy)
+        stare(8 + i, i, 11.5, -i * dy)
+    }
+})
+
+#figure(
+    organigrama,
+    caption: [Organigrama funcțională a automatului secvențial asincron. Buclele de așteptare (menținerea stării în
+        lipsa unui impuls de numărare) nu au fost desenate, pentru a nu aglomera figura.],
+) <fig_organigrama>
+
+#pagebreak()
+
+== Codificarea stărilor <sec_codificare>
+
+// alocarea codurilor: numarul variabilelor de stare
+Codificarea stărilor (asignarea stărilor) constă în atribuirea unei combinații unice a variabilelor secundare de stare
+fiecărei stări a automatului. Această etapă creează premisele obținerii funcțiilor de excitație @moldo. Pentru $N$
+stări sunt necesare $n$ variabile de stare, unde $n$ este cel mai mic număr natural pentru care $2^n >= N$:
+
+$
+    2^n >= N = 16 quad arrow.r.double quad n = ceil(log_2 16) = 4.
+$
+
+Registrul de stare va conține, așadar, patru automate elementare (bistabili), notate cu indicii $i = 0, ..., 3$. Ieșirea
+$Q_i$ a bistabilului $i$ reprezintă variabila de stare $y_i$, iar starea automatului este dată de combinația
+#q3#q2#q1#q0.
+
+// de ce nu codul binar natural
+Alegerea cea mai la îndemână ar fi ca fiecare stare să primească drept cod chiar numărul afișat în starea respectivă.
+Cu o astfel de alocare, însă, doar 4 dintre cele 16 tranziții ale ciclului ar avea loc între coduri adiacente (care
+diferă printr-un singur bit); restul ar impune modificarea simultană a 2, 3 sau chiar 4 variabile de stare (de exemplu,
+trecerea $S_5 arrow.r S_6$ ar însemna `1110` $arrow.r$ `0001`). Într-un circuit asincron, variabilele de stare nu comută
+exact în același moment, din cauza întârzierilor diferite de pe căile de propagare. Dacă la o tranziție se modifică
+mai multe variabile, circuitul poate trece pentru scurt timp prin stări intermediare nedorite, iar dacă una dintre
+acestea este interpretată ca stare validă, automatul ajunge într-o stare greșită (_cursă critică_). Pentru a evita
+apariția hazardului de tranziție, este necesar ca la fiecare tranziție să se modifice o singură variabilă de stare,
+adică tranzițiile să aibă loc numai între stări codificate adiacent @moldo @stefan2000.
+
+// codul binar reflectat
+Pentru automatul proiectat, această condiție poate fi îndeplinită fără introducerea unor stări suplimentare: stărilor
+$S_0, S_1, ..., S_15$, parcurse în ordinea secvenței, li se atribuie în ordine cuvintele codului binar reflectat pe 4 biți,
+
+$
+    "cod"(S_k) = k xor floor(k / 2), quad k = 0, 1, ..., 15,
+$
+
+unde $xor$ reprezintă operația SAU-EXCLUSIV aplicată bit cu bit. Două cuvinte consecutive ale codului reflectat diferă
+printr-un singur bit. Codul este și ciclic, deoarece ultimul cuvânt, `1000`, diferă de primul, `0000`, tot printr-un
+singur bit. Cum relația de adiacență este simetrică, toate tranzițiile automatului sunt adiacente, atât la numărarea
+directă ($S_k arrow.r S_(k+1)$), cât și la numărarea inversă ($S_k arrow.r S_(k-1)$). Alocarea rezultată este prezentată
+în @tab_cod, în care ultima coloană indică variabila de stare care își schimbă valoarea la trecerea în starea următoare.
+
+#align(center)[
+    #figure(
+        table(
+            columns: 9,
+            align: center + horizon,
+            stroke: 0.5pt + luma(150),
+            inset: (x: 7pt, y: 3.6pt),
+            table.header(
+                table.cell(rowspan: 2)[*Starea*],
+                table.cell(colspan: 4)[*Codul stării*],
+                table.cell(colspan: 2)[*Ieșirea*],
+                table.cell(rowspan: 2)[*Celula*],
+                table.cell(rowspan: 2)[*Comută la \ $S_k arrow.r S_(k+1)$*],
+                [*#q3*], [*#q2*], [*#q1*], [*#q0*], [*$Z_3 Z_2 Z_1 Z_0$*], [*N*],
+            ),
+            ..for k in range(16) {
+                let c = cod.at(k)
+                let i = range(4).find(i => bit(c, i) != bit(cod.at(nxt(k)), i))
+                (
+                    [$S_#k$],
+                    ..range(3, -1, step: -1).map(i => [#bit(c, i)]),
+                    raw(bits(seq.at(k), 4)),
+                    [#seq.at(k)],
+                    [#c],
+                    [$y_#i$],
+                )
+            },
+        ),
+        caption: [Codificarea stărilor automatului (cod binar reflectat) și valoarea ieșirilor în fiecare stare.],
+    ) <tab_cod>
+]
+
+// consecinte: iesirea difera de stare, nu exista stari indiferente
+Din @tab_cod rezultă două consecințe importante pentru etapele următoare:
+
+- *ieșirea automatului nu mai coincide cu starea sa.* Codul stării ($y_3 y_2 y_1 y_0$) este ales astfel încât
+    tranzițiile să fie sigure, iar ieșirea ($Z_3 Z_2 Z_1 Z_0$) este numărul cerut de caietul de sarcini. De exemplu, în
+    starea $S_5$ variabilele de stare au valorile `0111`, în timp ce la ieșire se afișează `1110` (numărul 14). Prin
+    urmare, $Z_i != y_i$, iar funcțiile de ieșire $Z_j = g_j (y_3, y_2, y_1, y_0)$ trebuie realizate de o secțiune
+    logică combinațională separată (un convertor de cod), ale cărei expresii se obțin din diagrame Karnaugh. Automatul
+    rămâne de tip *Moore*, deoarece ieșirile depind numai de starea prezentă;
+- *toate cele $2^4 = 16$ combinații ale variabilelor de stare sunt utilizate*, deci nu există stări neutilizate
+    (combinații indiferente, notate de obicei cu „--” în diagrame). Funcțiile stărilor următoare și funcțiile de ieșire
+    sunt complet specificate.
 
 #pagebreak()
 
@@ -785,26 +921,24 @@ Diagrama stărilor la momentul $t$ este o diagramă de tip Veitch-Karnaugh const
 codul respectiv @moldo. Ea materializează alocarea codurilor din @tab_cod și reprezintă starea prezentă a automatului,
 $y(t)$, adică argumentul funcțiilor stărilor următoare.
 
-S-a ales ca variabilele #q3#q2 să indexeze coloanele, iar variabilele #q1#q0 liniile, ambele în cod Gray
+S-a ales ca variabilele #q3#q2 să indexeze coloanele, iar variabilele #q1#q0 liniile, ambele în cod binar reflectat
 ($00, 01, 11, 10$), astfel încât celulele vecine în diagramă să difere printr-o singură variabilă. În colțul fiecărei
-celule este trecut echivalentul zecimal al codului, care coincide cu valoarea numărului afișat la ieșire.
+celule este trecut echivalentul zecimal al codului (coloana „Celula” din @tab_cod). Acesta nu coincide cu numărul
+afișat la ieșire, deoarece codurile stărilor sunt alese după codul binar reflectat.
 
 #align(center)[
-    #kmap(s => [$S_#pos-of(s)$], caption: [Diagrama stărilor la momentul $t$.], w: 3.6em, h: 3em) <fig_diag_t>
+    #kmap(s => [$S_#st-of(s)$], caption: [Diagrama stărilor la momentul $t$.], w: 3.6em, h: 3em) <fig_diag_t>
 ]
 
 Se observă că toate cele 16 celule ale diagramei sunt ocupate, deci nu există stări neutilizate (combinații
 indiferente). În consecință, nu există riscul ca automatul să ajungă, de exemplu la punerea sub tensiune, într-o stare
 din afara ciclului de numărare: oricare ar fi starea inițială, automatul se află în secvența cerută.
 
-O altă observație privește distanța Hamming dintre codurile a două stări consecutive. Dintre cele 16 tranziții ale
-ciclului, doar 4 au loc între stări adiacente (care diferă printr-un singur bit): $S_2 arrow.r S_3$ (`0011` $arrow.r$
-`1011`), $S_6 arrow.r S_7$ (`0001` $arrow.r$ `1001`), $S_11 arrow.r S_12$ (`1101` $arrow.r$ `1111`) și
-$S_15 arrow.r S_0$ (`1000` $arrow.r$ `0000`). Restul tranzițiilor implică modificarea simultană a 2, 3 sau chiar 4
-variabile de stare (de exemplu $S_5 arrow.r S_6$, `1110` $arrow.r$ `0001`). Într-o implementare asincronă cu bucle de
-reacție directe, aceste tranziții ar produce curse critice între variabilele de stare. Din acest motiv, secțiunea de
-memorie va fi realizată cu bistabili D, respectiv JK, comandați pe front de semnalul obținut din evenimentele de
-numărare, toate variabilele de stare comutând astfel în același moment.
+Datorită codificării în cod binar reflectat, stările consecutive din secvență ocupă în diagramă celule vecine: parcursul
+$S_0 arrow.r S_1 arrow.r ... arrow.r S_15 arrow.r S_0$ trece de fiecare dată dintr-o celulă într-o celulă adiacentă
+(inclusiv adiacențele dintre marginile opuse ale diagramei). Astfel se verifică direct pe diagramă că fiecare tranziție,
+în ambele sensuri de numărare, modifică o singură variabilă de stare, deci nu pot apărea curse critice între variabilele
+de stare.
 
 #pagebreak()
 
@@ -824,19 +958,10 @@ Diagramele stărilor următoare indică, pentru fiecare stare prezentă $y(t)$, 
 unui eveniment de numărare, $y(t+1)$. În absența unui eveniment, automatul rămâne în starea curentă ($y(t+1) = y(t)$),
 această funcție de memorare fiind asigurată de bistabilii registrului de stare.
 
-Conform organigramei, la apariția unui eveniment starea următoare depinde numai de tipul acestuia (direct sau invers).
-Se introduce astfel variabila de sens $X$, definită prin:
-
-$
-    X = cases(
-        1 #h(1em) "pentru numărare directă" (E_D = 1)",",
-        0 #h(1em) "pentru numărare inversă" (E_I = 1)".",
-    )
-$
-
-Valoarea lui $X$ poate fi stabilită din nivelurile semnalelor înaintea frontului activ: înaintea unei numărări directe
-$#cu = 0$ și $#cd = 1$, iar înaintea unei numărări inverse $#cu = 1$ și $#cd = 0$. Cu această notație, tabelul de
-tranziție al automatului, obținut direct din organigramă, este următorul.
+Conform organigramei, la apariția unui impuls de numărare starea următoare depinde numai de sensul acestuia, dat de
+variabila de sens $x$ definită în caietul de sarcini ($x = 1$ -- numărare directă, front pe $x_1$; $x = 0$ --
+numărare inversă, front pe $x_2$). Cu această notație și cu codurile din @tab_cod, tabelul de tranziție al
+automatului, obținut direct din organigramă, este următorul.
 
 #align(center)[
     #figure(
@@ -847,20 +972,20 @@ tranziție al automatului, obținut direct din organigramă, este următorul.
             inset: (x: 8pt, y: 4.5pt),
             table.header(
                 table.cell(colspan: 2)[*Momentul $t$*],
-                table.cell(colspan: 2)[*$t+1$, $X = 1$ (direct)*],
-                table.cell(colspan: 2)[*$t+1$, $X = 0$ (invers)*],
-                table.cell(rowspan: 2)[*N*],
+                table.cell(colspan: 2)[*$t+1$, $x = 1$ (direct)*],
+                table.cell(colspan: 2)[*$t+1$, $x = 0$ (invers)*],
+                table.cell(rowspan: 2)[*Ieșirea \ $Z_3 Z_2 Z_1 Z_0$*],
                 [*Starea*], [*#q3#q2#q1#q0*], [*Starea*], [*#q3#q2#q1#q0*], [*Starea*], [*#q3#q2#q1#q0*],
             ),
             ..for k in range(16) {
                 (
                     [$S_#k$],
-                    raw(bits(seq.at(k), 4)),
+                    raw(bits(cod.at(k), 4)),
                     [$S_#nxt(k)$],
-                    raw(bits(seq.at(nxt(k)), 4)),
+                    raw(bits(cod.at(nxt(k)), 4)),
                     [$S_#prv(k)$],
-                    raw(bits(seq.at(prv(k)), 4)),
-                    [#seq.at(k)],
+                    raw(bits(cod.at(prv(k)), 4)),
+                    raw(bits(seq.at(k), 4)),
                 )
             },
         ),
@@ -871,19 +996,19 @@ tranziție al automatului, obținut direct din organigramă, este următorul.
 #pagebreak()
 
 Prin transpunerea tabelului de tranziție pe diagrama stărilor la momentul $t$ se obține diagrama stărilor următoare: în
-fiecare celulă se trec codurile stărilor în care trece automatul din starea respectivă, pentru $X = 1$ (sus) și pentru
-$X = 0$ (jos).
+fiecare celulă se trec codurile stărilor în care trece automatul din starea respectivă, pentru $x = 1$ (sus) și pentru
+$x = 0$ (jos).
 
 #align(center)[
     #kmap(
         s => {
-            let k = pos-of(s)
+            let k = st-of(s)
             text(size: 0.8em)[
-                #raw(bits(seq.at(nxt(k)), 4)) \
-                #raw(bits(seq.at(prv(k)), 4))
+                #raw(bits(cod.at(nxt(k)), 4)) \
+                #raw(bits(cod.at(prv(k)), 4))
             ]
         },
-        caption: [Diagrama stărilor următoare: $y(t+1)$ pentru $X = 1$ (sus) și $X = 0$ (jos).],
+        caption: [Diagrama stărilor următoare: $y(t+1)$ pentru $x = 1$ (sus) și $x = 0$ (jos).],
         w: 4.2em,
         h: 3.4em,
     ) <fig_diag_t1>
@@ -892,8 +1017,8 @@ $X = 0$ (jos).
 === Diagramele stărilor următoare pentru fiecare variabilă de stare
 
 Diagrama din @fig_diag_t1 se descompune în patru diagrame, câte una pentru fiecare variabilă de stare $y_i (t+1)$,
-$i = 0, 1, 2, 3$. Variabila de sens $X$ este introdusă ca variabilă reziduală (înscrisă în celule), astfel încât
-diagramele rămân de dimensiune $4 times 4$. Pentru fiecare celulă, comparând bitul $y_i$ al stării următoare în cele
+$i = 0, 1, 2, 3$. Variabila de sens $x$ este introdusă ca variabilă reziduală (înscrisă în celule), astfel încât
+diagramele rămân de dimensiune $4 times 4$; acestea sunt diagrame cu variabile introduse (VID). Pentru fiecare celulă, comparând bitul $y_i$ al stării următoare în cele
 două regimuri, rezultă una dintre situațiile:
 
 #align(center)[
@@ -902,11 +1027,11 @@ două regimuri, rezultă una dintre situațiile:
         align: center + horizon,
         stroke: 0.5pt + luma(150),
         inset: (x: 10pt, y: 5pt),
-        table.header([*$y_i (t+1)$ pentru $X = 1$*], [*$y_i (t+1)$ pentru $X = 0$*], [*Se înscrie în celulă*]),
+        table.header([*$y_i (t+1)$ pentru $x = 1$*], [*$y_i (t+1)$ pentru $x = 0$*], [*Se înscrie în celulă*]),
         [0], [0], [$0$],
         [1], [1], [$1$],
-        [1], [0], [$X$],
-        [0], [1], [$overline(X)$],
+        [1], [0], [$x$],
+        [0], [1], [$overline(x)$],
     )
 ]
 
@@ -920,14 +1045,18 @@ două regimuri, rezultă una dintre situațiile:
     kmap(s => next-bit(s, 0), w: 2.9em, caption: [Diagrama stării următoare $y_0 (t+1)$.]),
 )
 
-Exemplu de citire: în starea $S_1$ (codul `0101`, celula 5), la numărare directă automatul trece în $S_2$ (`0011`), iar
-la numărare inversă în $S_0$ (`0000`). Pentru variabilele $y_3$ și $y_2$ ambele valori sunt 0, deci în celula 5 a
-diagramelor $y_3 (t+1)$ și $y_2 (t+1)$ se înscrie $0$; pentru $y_1$ și $y_0$ valorile sunt 1, respectiv 0, deci se
-înscrie $X$. Analog, în starea $S_8$ (codul `0010`, celula 2) automatul trece în $S_9$ (`1100`) sau în $S_7$ (`1001`):
-bitul $y_0$ este 0 la numărare directă și 1 la numărare inversă, deci în celula 2 a diagramei $y_0 (t+1)$ se înscrie
-$overline(X)$.
+Exemplu de citire: în starea $S_1$ (codul `0001`, celula 1), la numărare directă automatul trece în $S_2$ (`0011`),
+iar la numărare inversă în $S_0$ (`0000`). Pentru variabilele $y_3$ și $y_2$ ambele valori sunt 0, deci în celula 1 a
+diagramelor $y_3 (t+1)$ și $y_2 (t+1)$ se înscrie $0$; pentru $y_1$ și $y_0$ valorile sunt 1 la numărare directă și 0
+la numărare inversă, deci se înscrie $x$. Analog, în starea $S_2$ (codul `0011`, celula 3) automatul trece în $S_3$
+(`0010`) sau în $S_1$ (`0001`): bitul $y_0$ este 0 la numărare directă și 1 la numărare inversă, deci în celula 3 a
+diagramei $y_0 (t+1)$ se înscrie $overline(x)$.
 
-Aceste patru diagrame descriu complet funcția de tranziție a automatului, $y(t+1) = f(X, y(t))$, și constituie punctul
+Ca o consecință a codificării adiacente, în fiecare celulă apar exact două intrări dependente de $x$: una pentru
+variabila care comută la numărarea directă și una pentru variabila care comută la numărarea inversă. Celelalte două
+variabile își păstrează valoarea din starea prezentă, $y_i (t+1) = y_i (t)$.
+
+Aceste patru diagrame descriu complet funcția de tranziție a automatului, $y(t+1) = f(x, y(t))$, și constituie punctul
 de plecare pentru etapa următoare: obținerea funcțiilor de excitație ale bistabililor D (pentru care $D_i = y_i (t+1)$)
 și JK (prin aplicarea tabelului de excitație al bistabilului JK pe fiecare celulă).
 
