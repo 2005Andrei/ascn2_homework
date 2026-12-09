@@ -166,12 +166,17 @@
 
 #let gray2 = (0, 1, 3, 2)
 
-#let kmap(cell, caption: none, w: 3.4em, h: 2.6em) = figure(
-    table(
+// diagrama Karnaugh 4 x 4: coloane y3y2, linii y1y0 (ordinea 00, 01, 11, 10);
+// cell(s) da continutul celulei cu codul s, fill-fn(s) culoarea ei (optional); plain: fara figure
+#let kmap(cell, caption: none, w: 3.4em, h: 2.6em, fill-fn: none, plain: false) = {
+    let t = table(
         columns: (auto, w, w, w, w),
         rows: (auto, h, h, h, h),
         align: center + horizon,
         stroke: 0.5pt + luma(150),
+        fill: (col, row) => if fill-fn == none or col == 0 or row == 0 { none } else {
+            fill-fn(gray2.at(col - 1) * 4 + gray2.at(row - 1))
+        },
         table.header(box[#text(size: 0.9em)[*#q1#q0 \\ #q3#q2*]], ..gray2.map(c => [*#bits(c, 2)*])),
         ..for r in gray2 {
             (
@@ -187,19 +192,197 @@
                 },
             )
         },
-    ),
-    kind: image,
-    caption: caption,
-)
+    )
+    if plain { t } else { figure(t, kind: image, caption: caption) }
+}
 
-// valoarea bitului b al starii urmatoare pentru starea cu codul s, exprimata in functie de variabila de sens x
-#let next-bit(s, b) = {
+// valoarea bitului b al starii urmatoare pentru starea cu codul s, ca simbol: "0", "1", "x" sau "xn" (x negat)
+#let sym-next(s, b) = {
     let k = st-of(s)
     let u = bit(cod.at(nxt(k)), b)
     let d = bit(cod.at(prv(k)), b)
-    if u == d { str(u) } else if u == 1 { $x$ } else { $overline(x)$ }
+    if u == d { str(u) } else if u == 1 { "x" } else { "xn" }
+}
+// afisarea unui simbol intr-o celula: "*" = 1 considerat indiferent (pasul II), "-" = combinatie indiferenta
+#let sym-show(v) = if v == "x" { $x$ } else if v == "xn" { $overline(x)$ } else if v == "*" { $*$ } else if (
+    v == "-"
+) { [--] } else { v }
+#let next-bit(s, b) = sym-show(sym-next(s, b))
+#let sym-not(v) = ("0": "1", "1": "0", "x": "xn", "xn": "x").at(v)
+
+// diagramele VID ale functiilor de excitatie
+// D:  D_i = y_i (t+1)
+// JK: y_i = 0 -> J_i = y_i (t+1), K_i = indiferent;  y_i = 1 -> J_i = indiferent, K_i = negatul lui y_i (t+1)
+#let sym-D(i) = s => sym-next(s, i)
+#let sym-J(i) = s => if bit(s, i) == 0 { sym-next(s, i) } else { "-" }
+#let sym-K(i) = s => if bit(s, i) == 1 { sym-not(sym-next(s, i)) } else { "-" }
+
+// un termen dat ca text, de exemplu "y3 ~y1 ~y0" (~ = negat), scris in sintaxa math
+#let tm-str(t) = {
+    t
+        .split(" ")
+        .map(tok => {
+            let v = tok.trim("~")
+            let m = if v == "x" { "x" } else { "y_" + v.slice(1) }
+            if tok.starts-with("~") { "overline(" + m + ")" } else { m }
+        })
+        .join(" thin ")
+}
+#let mth(str) = eval("$" + str + "$")
+// valoarea unui termen pentru celula s si valoarea xv a variabilei x
+#let tm-val(t, s, xv) = {
+    t
+        .split(" ")
+        .all(tok => {
+            let v = tok.trim("~")
+            let val = if v == "x" { xv } else { bit(s, int(v.slice(1))) }
+            if tok.starts-with("~") { val == 0 } else { val == 1 }
+        })
+}
+#let var-str(v) = if v == "x" { "x thin " } else if v == "xn" { "overline(x) thin " } else { "" }
+
+// verificare: gruparile reproduc exact diagrama (in afara combinatiilor indiferente),
+// iar fiecare grupare contine exact celulele subcubului descris de termenul ei
+#let verifica(f, groups) = {
+    for g in groups {
+        let cub = range(16).filter(s => tm-val(g.t, s, 0))
+        assert(cub == g.c.sorted(), message: "grupare gresita: " + g.t)
+    }
+    for s in range(16) {
+        for xv in (0, 1) {
+            let v = f(s)
+            if v != "-" {
+                let tinta = v == "1" or (v == "x" and xv == 1) or (v == "xn" and xv == 0)
+                let e = groups.any(g => (
+                    (g.v == "1" or (g.v == "x" and xv == 1) or (g.v == "xn" and xv == 0)) and tm-val(g.t, s, xv)
+                ))
+                assert(e == tinta, message: "functie gresita in celula " + str(s))
+            }
+        }
+    }
 }
 
+// expresia finala: termenii fara x, apoi x(...) si x negat(...)
+// lung: expresia se rupe pe doua randuri inaintea termenului cu x negat (pentru ecuatii aliniate cu &)
+#let expr-str(groups, lung: false) = {
+    let parts = groups.filter(g => g.v == "1").map(g => tm-str(g.t))
+    let factorizat = false
+    for v in ("x", "xn") {
+        let gs = groups.filter(g => g.v == v)
+        if gs.len() == 1 { parts.push(var-str(v) + tm-str(gs.at(0).t)) } else if gs.len() > 1 {
+            factorizat = true
+            parts.push(var-str(v) + "(" + gs.map(g => tm-str(g.t)).join(" + ") + ")")
+        }
+    }
+    if lung and factorizat and parts.len() > 1 {
+        parts.slice(0, -1).join(" + ") + " \\ & quad + med " + parts.last()
+    } else { parts.join(" + ") }
+}
+#let mth-bloc(str) = eval("$ " + str + " $")
+
+#let c-unu = rgb("#d4edda")
+#let c-x = rgb("#d6e4f5")
+#let c-xn = rgb("#f6d5d5")
+#let culoare(groups, s, pas) = {
+    let g = groups.find(g => g.c.contains(s) and (if pas == 1 { g.v == "1" } else { g.v != "1" }))
+    if g == none { none } else if g.v == "1" { c-unu } else if g.v == "x" { c-x } else { c-xn }
+}
+
+// textul pasilor I - IV
+#let pasi(groups) = {
+    let g1 = groups.filter(g => g.v == "1")
+    let gx = groups.filter(g => g.v == "x")
+    let gn = groups.filter(g => g.v == "xn")
+    let lista(gs, pre) = gs.map(g => mth(pre + tm-str(g.t))).join([; ])
+    set par(justify: false)
+    [*Pasul I:* #if g1.len() == 0 [nu există celule cu valoarea 1, deci nu se formează subcuburi.] else {
+            lista(g1, "")
+        } \ ]
+    [*Pasul II:* #if gx.len() > 0 [pentru $x$: #lista(gx, "")] #if gx.len() > 0 and gn.len() > 0 [; ]
+        #if gn.len() > 0 [pentru $overline(x)$: #lista(gn, "")] \ ]
+    [*Pasul III:* #(lista(gx, "x thin ") + if gx.len() > 0 and gn.len() > 0 [; ] + lista(gn, "overline(x) thin ")) \ ]
+}
+
+// minimizarea unei functii de excitatie: diagrama VID, diagrama pasului I, diagrama pasului II
+#let minimizare(nume, f, groups, w: 2.25em, h: 1.9em) = {
+    verifica(f, groups)
+    let m(cell, fl) = kmap(cell, w: w, h: h, fill-fn: fl, plain: true)
+    let titlu(t) = align(center, text(size: 9pt)[#t])
+    figure(
+        {
+            set text(size: 9.5pt)
+            grid(
+                columns: 3,
+                column-gutter: 0.8em,
+                row-gutter: 0.4em,
+                titlu[Diagrama VID #mth(nume)], titlu[Pasul I], titlu[Pasul II],
+                m(s => sym-show(f(s)), none),
+                m(s => sym-show(if f(s) in ("x", "xn") { "0" } else { f(s) }), s => culoare(groups, s, 1)),
+                m(s => sym-show(if f(s) == "1" { "*" } else { f(s) }), s => culoare(groups, s, 2)),
+            )
+        },
+        kind: image,
+        caption: [Minimizarea funcției de excitație #mth(nume).],
+    )
+    pasi(groups)
+    [*Pasul IV:*]
+    mth-bloc(nume + " &= " + expr-str(groups, lung: true))
+}
+
+// minimizare JK: o singura diagrama (gruparile pasului II), alaturi de textul pasilor
+#let minimizare-jk(nume, f, groups) = {
+    verifica(f, groups)
+    block(breakable: false, {
+        set text(size: 10pt)
+        align(center, kmap(
+            s => sym-show(f(s)),
+            w: 2.3em,
+            h: 1.9em,
+            fill-fn: s => culoare(groups, s, 2),
+            caption: [Diagrama VID a funcției #mth(nume).],
+        ))
+        pasi(groups)
+        [*Pasul IV:*]
+        mth-bloc(nume + " &= " + expr-str(groups, lung: true))
+    })
+}
+
+// gruparile alese (v: "1" = subcub de 1, "x" / "xn" = subcub pentru variabila introdusa; t = termenul; c = celulele)
+#let g(v, t, ..c) = (v: v, t: t, c: c.pos())
+#let grup-D = (
+    (
+        g("1", "y3 y1", 10, 11, 14, 15),
+        g("1", "y3 y0", 9, 11, 13, 15),
+        g("x", "y2 ~y1 ~y0", 4, 12),
+        g("xn", "~y2 ~y1 ~y0", 0, 8),
+    ),
+    (
+        g("1", "y2 ~y1", 4, 5, 12, 13),
+        g("1", "y2 y0", 5, 7, 13, 15),
+        g("x", "~y3 y1 ~y0", 2, 6),
+        g("xn", "y3 y1 ~y0", 10, 14),
+    ),
+    (
+        g("1", "y1 ~y0", 2, 6, 10, 14),
+        g("x", "~y3 ~y2 y0", 1, 3),
+        g("x", "y3 y2 y0", 13, 15),
+        g("xn", "~y3 y2 y0", 5, 7),
+        g("xn", "y3 ~y2 y0", 9, 11),
+    ),
+    (
+        g("x", "~y3 ~y2 ~y1", 0, 1),
+        g("x", "~y3 y2 y1", 6, 7),
+        g("x", "y3 y2 ~y1", 12, 13),
+        g("x", "y3 ~y2 y1", 10, 11),
+        g("xn", "~y3 ~y2 y1", 2, 3),
+        g("xn", "~y3 y2 ~y1", 4, 5),
+        g("xn", "y3 y2 y1", 14, 15),
+        g("xn", "y3 ~y2 ~y1", 8, 9),
+    ),
+)
+// pentru JK: J_i contine termenii lui D_i care depind de x, iar K_i aceiasi termeni cu x si x negat schimbate
+#let grup-J = grup-D.map(gs => gs.filter(g => g.v != "1"))
+#let grup-K = grup-J.map(gs => gs.map(g => (..g, v: if g.v == "x" { "xn" } else { "x" })))
 
 // DESCRIEREA PROIECTULUI
 
@@ -943,7 +1126,7 @@ de stare.
 #pagebreak()
 
 #align(left)[
-    == Diagramele Stărilor Următoare (Momentul $t+1$)
+    == Diagramele Stărilor Următoare (Momentul $t+1$) <sec_t1>
 ]
 
 #v(before_rect)
@@ -1057,8 +1240,180 @@ variabila care comută la numărarea directă și una pentru variabila care comu
 variabile își păstrează valoarea din starea prezentă, $y_i (t+1) = y_i (t)$.
 
 Aceste patru diagrame descriu complet funcția de tranziție a automatului, $y(t+1) = f(x, y(t))$, și constituie punctul
-de plecare pentru etapa următoare: obținerea funcțiilor de excitație ale bistabililor D (pentru care $D_i = y_i (t+1)$)
-și JK (prin aplicarea tabelului de excitație al bistabilului JK pe fiecare celulă).
+de plecare pentru etapa următoare, obținerea funcțiilor de excitație. Pentru bistabilul D, starea următoare este egală
+cu valoarea aplicată pe intrarea de date, $y_i (t+1) = D_i$, deci diagramele stărilor următoare sunt chiar *diagramele de
+excitație* ale bistabililor D: $D_i = Y_i = y_i (t+1)$. Pentru bistabilul JK, diagramele de excitație $J_i$ și $K_i$ se
+obțin din aceleași diagrame, prin aplicarea tabelului de excitație al bistabilului JK pe fiecare celulă
+(@sec_excitatie).
+
+#pagebreak()
+
+#align(left)[
+    == Funcțiile de Excitație <sec_excitatie>
+]
+
+#v(before_rect)
+
+#cerinta[
+    Obținerea expresiilor funcțiilor de excitație pentru automatele elementare ce compun registrul de stare.
+]
+
+#v(1em)
+
+// ce sunt functiile de excitatie
+Registrul de stare este format din patru automate elementare (bistabili), câte unul pentru fiecare variabilă de stare
+$y_i$. Funcțiile de excitație sunt semnalele aplicate pe intrările acestor bistabili, calculate de secțiunea
+combinațională din variabilele de stare și din variabila de sens $x$, astfel încât la apariția unui impuls de numărare
+fiecare bistabil să treacă în valoarea cerută de diagramele stărilor următoare. Forma lor depinde de tipul bistabilului,
+prin ecuația caracteristică a acestuia @moldo @wakerly2002:
+
+$
+    "bistabil D:" quad y_i (t+1) = D_i, #h(3em) "bistabil JK:" quad y_i (t+1) = J_i overline(y_i) + overline(K_i) y_i.
+$
+
+=== Metoda de minimizare a diagramelor VID
+
+Diagramele de excitație conțin în celule, pe lângă valorile 0 și 1, variabila introdusă $x$ și negata ei, $overline(x)$.
+Pentru minimizarea unor astfel de diagrame cu variabile introduse (VID) se parcurg următoarele etape @moldo:
+
+/ Pasul I: toate variabilele introduse se consideră egale cu 0 și se formează subcuburi numai cu celulele care
+    conțin valoarea 1;
+/ Pasul II: toate celulele care conțin valoarea 1 se consideră combinații indiferente (notate cu $*$) și se formează
+    subcuburi care cuprind celulele ce conțin variabila introdusă;
+/ Pasul III: se face conjuncția dintre variabila introdusă și implicanții primi obținuți la pasul II;
+/ Pasul IV: se face disjuncția termenilor obținuți la pașii I și III.
+
+Deoarece în diagrame apar două variabile introduse, $x$ și $overline(x)$, pașii II și III se aplică pe rând pentru
+fiecare dintre ele, cealaltă fiind considerată egală cu 0. Pe lângă notația $*$, în diagramele bistabilului JK apar și
+combinații indiferente propriu-zise, notate cu „--”. Cele două notații arată originea diferită a indiferențelor, dar
+ambele se tratează la fel: celulele respective pot fi incluse într-un subcub numai dacă acesta devine astfel mai mare.
+
+În diagramele de mai jos, subcuburile pasului I sunt marcate cu verde, cele formate pentru $x$ cu albastru, iar cele
+formate pentru $overline(x)$ cu roșu. Numărul din colțul fiecărei celule este echivalentul zecimal al codului
+$y_3 y_2 y_1 y_0$, iar subcuburile pot cuprinde și celule situate pe marginile opuse ale diagramei, care sunt adiacente.
+
+=== Funcțiile de excitație pentru bistabilii D
+
+Pentru bistabilii D, diagramele de excitație coincid cu diagramele stărilor următoare (@sec_t1), $D_i = Y_i =
+y_i (t+1)$.
+
+#minimizare("D_3", sym-D(3), grup-D.at(0))
+
+Subcuburile pasului I sunt $y_3 y_1$ (celulele 10, 11, 14, 15) și $y_3 y_0$ (celulele 9, 11, 13, 15). La pasul II,
+variabila $x$ apare în celulele 4 și 12, care formează subcubul $y_2 thin overline(y_1) thin overline(y_0)$, iar
+$overline(x)$ în celulele 0 și 8, adiacente prin marginile diagramei, care formează subcubul $overline(y_2) thin
+overline(y_1) thin overline(y_0)$.
+
+#minimizare("D_2", sym-D(2), grup-D.at(1))
+
+#minimizare("D_1", sym-D(1), grup-D.at(2))
+
+#minimizare("D_0", sym-D(0), grup-D.at(3))
+
+Diagrama funcției $D_0$ nu conține nicio celulă cu 0 sau 1, iar celulele cu $x$ alternează cu cele cu $overline(x)$
+ca pe o tablă de șah. Nu se pot forma decât subcuburi de câte două celule, deci expresia are opt termeni. Variabila
+$y_0$ preia valoarea lui $x$ atunci când numărul de variabile egale cu 1 dintre $y_3, y_2, y_1$ este par și valoarea
+lui $overline(x)$ atunci când acesta este impar. Expresia de mai sus este, așadar, forma disjunctivă a funcției de
+paritate, care se poate scrie mai compact cu operatorul SAU-EXCLUSIV: $D_0 = x xor y_3 xor y_2 xor y_1$.
+
+În concluzie, funcțiile de excitație pentru implementarea registrului de stare cu bistabili D sunt:
+
+#rect(width: 100%, inset: 10pt, stroke: 0.5pt + luma(150))[
+    #mth-bloc(
+        grup-D.enumerate().map(((i, gs)) => "D_" + str(3 - i) + " &= " + expr-str(gs, lung: true)).join(" \\ "),
+    )
+    sau, sub formă compactă, $D_0 = x xor y_3 xor y_2 xor y_1$.
+]
+
+=== Funcțiile de excitație pentru bistabilii JK
+
+Valorile intrărilor $J_i$ și $K_i$ se stabilesc din tabelul de excitație al bistabilului JK (@tab_exc_jk), care indică,
+pentru fiecare tranziție $y_i (t) arrow.r y_i (t+1)$, valorile necesare pe cele două intrări.
+
+#align(center)[
+    #grid(
+        columns: 2,
+        column-gutter: 2em,
+        align: horizon,
+        [
+            #figure(
+                table(
+                    columns: 4,
+                    align: center + horizon,
+                    stroke: 0.5pt + luma(150),
+                    inset: (x: 9pt, y: 4.5pt),
+                    table.header([*$y_i (t)$*], [*$y_i (t+1)$*], [*$J_i$*], [*$K_i$*]),
+                    [0], [0], [0], [--],
+                    [0], [1], [1], [--],
+                    [1], [0], [--], [1],
+                    [1], [1], [--], [0],
+                ),
+                caption: [Tabelul de excitație al bistabilului JK.],
+            ) <tab_exc_jk>
+        ],
+        [
+            #figure(
+                table(
+                    columns: 3,
+                    align: center + horizon,
+                    stroke: 0.5pt + luma(150),
+                    inset: (x: 9pt, y: 4.5pt),
+                    table.header([*Celula din $Y_i$*], [*$J_i$*], [*$K_i$*]),
+                    [$y_i = 0$, conține $v$], [$v$], [--],
+                    [$y_i = 1$, conține $v$], [--], [$overline(v)$],
+                ),
+                caption: [Completarea diagramelor $J_i$ și $K_i$.],
+            ) <tab_jk_reguli>
+        ],
+    )
+]
+
+Aplicând tabelul de excitație pe fiecare celulă a diagramei $Y_i$, rezultă regula din @tab_jk_reguli, unde $v$ este
+conținutul celulei ($0$, $1$, $x$ sau $overline(x)$). În celulele în care $y_i = 0$, intrarea $J_i$ primește chiar
+valoarea stării următoare, iar $K_i$ este indiferentă. În celulele în care $y_i = 1$, intrarea $K_i$ primește negata
+valorii stării următoare ($overline(1) = 0$, $overline(x) arrow.r x$ etc.), iar $J_i$ este indiferentă. Fiecare
+diagramă $J_i$ și $K_i$ are, așadar, jumătate din celule indiferente (marcate cu „--”).
+
+Deoarece codificarea este adiacentă, în diagramele $J_i$ și $K_i$ nu apare nicio celulă cu valoarea 1: un bistabil nu
+comută niciodată independent de sensul numărării. Pasul I nu produce, prin urmare, niciun termen, iar funcțiile se
+obțin numai din subcuburile formate pentru $x$ și $overline(x)$, extinse peste combinațiile indiferente.
+
+#grid(
+    columns: (1fr, 1fr),
+    column-gutter: 1.5em,
+    row-gutter: 1.2em,
+    ..for i in range(4) {
+        let n = str(3 - i)
+        (
+            minimizare-jk("J_" + n, sym-J(3 - i), grup-J.at(i)),
+            minimizare-jk("K_" + n, sym-K(3 - i), grup-K.at(i)),
+        )
+    },
+)
+
+Se observă că funcțiile $J_i$ conțin exact termenii funcțiilor $D_i$ care depind de $x$, iar funcțiile $K_i$ conțin
+aceiași termeni, cu $x$ și $overline(x)$ schimbate între ele. Termenii lui $D_i$ fără $x$ (pasul I) corespund situațiilor
+în care bistabilul își păstrează valoarea; în cazul bistabilului JK, menținerea valorii este asigurată de combinația
+$J_i = K_i = 0$, deci acești termeni nu mai sunt necesari. Ca și la bistabilul D, funcțiile pentru $y_0$ sunt funcții
+de paritate: $J_0 = x xor y_3 xor y_2 xor y_1$ și $K_0 = overline(J_0)$.
+
+În concluzie, funcțiile de excitație pentru implementarea registrului de stare cu bistabili JK sunt:
+
+#rect(width: 100%, inset: 10pt, stroke: 0.5pt + luma(150))[
+    #mth-bloc(
+        range(4)
+            .map(i => (
+                "J_" + str(3 - i) + " &= " + expr-str(grup-J.at(i), lung: true),
+                "K_" + str(3 - i) + " &= " + expr-str(grup-K.at(i), lung: true),
+            ))
+            .flatten()
+            .join(" \\ "),
+    )
+    sau, sub formă compactă, $J_0 = x xor y_3 xor y_2 xor y_1$ și $K_0 = overline(x xor y_3 xor y_2 xor y_1)$.
+]
+
+Toate expresiile obținute au fost verificate prin înlocuire în tabelul de tranziție (@tab_tranzitie), pentru toate cele
+16 stări și ambele sensuri de numărare.
 
 #pagebreak()
 
